@@ -16,6 +16,7 @@ import { agentRequest } from './ws-transport.js';
 import { showAddMachineDialog } from './agent-ui.js';
 import { savePrefsToCloud } from './settings.js';
 import { clearTerminalNotificationState } from './notifications.js';
+import { resolveTerminalTheme } from './terminal-theme.js';
 
 // Loaded by themes.js onto window before this module runs.
 const TERMINAL_THEMES = window.TERMINAL_THEMES || {};
@@ -1007,12 +1008,15 @@ export function renderAgentsHud() {
 
 // === Terminals HUD ===
 export function applyTerminalTheme(themeKey) {
-  const theme = TERMINAL_THEMES[themeKey];
-  if (!theme) return;
+  if (!TERMINAL_THEMES[themeKey]) return;
   _ctx.setCurrentTerminalTheme(themeKey);
+  const { theme, surface } = resolveTerminalTheme(
+    TERMINAL_THEMES, themeKey, document.documentElement.getAttribute('data-theme'));
   // Apply to all existing terminals
   _ctx.terminals.forEach(({ xterm }) => {
     xterm.options.theme = { ...theme };
+    const container = xterm.element && xterm.element.closest('.terminal-container');
+    if (container) container.style.backgroundColor = surface || '';
   });
 }
 

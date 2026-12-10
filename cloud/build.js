@@ -20,6 +20,11 @@ const obfuscatorOptions = {
   deadCodeInjection: false,
   identifierNamesGenerator: 'hexadecimal',
   renameGlobals: false,
+  // A fixed seed makes the output a function of the source. Without one the
+  // obfuscator draws fresh identifier names on every run, so rebuilding an
+  // unchanged tree rewrites the whole of app.min.js, which is committed, and
+  // any two branches that both rebuilt it conflict.
+  seed: 49,
   selfDefending: false,
   stringArray: true,
   stringArrayEncoding: ['none'],

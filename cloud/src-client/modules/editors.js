@@ -17,6 +17,7 @@ import { getCurrentTerminalFont } from './settings.js';
 import { agentRequest, sendWs } from './ws-transport.js';
 import { fitsInRelay, jsonByteLength, formatBytes, RELAY_BUDGET_BYTES } from './payload-budget.js';
 import { chooseScrollAction } from './scroll-routing.js';
+import { resolveTerminalTheme } from './terminal-theme.js';
 
 const TERMINAL_THEMES = window.TERMINAL_THEMES || {};
 
@@ -380,9 +381,13 @@ function ensureTerminalMouseUpListener() {
 export function initTerminal(paneEl, paneData) {
   const container = paneEl.querySelector('.terminal-container');
 
+  const terminalLook = resolveTerminalTheme(
+    TERMINAL_THEMES, _ctx.getCurrentTerminalTheme(), document.documentElement.getAttribute('data-theme'));
+  container.style.backgroundColor = terminalLook.surface || '';
+
   const xterm = new Terminal({
     allowTransparency: true,
-    theme: { ...TERMINAL_THEMES[_ctx.getCurrentTerminalTheme()] },
+    theme: terminalLook.theme,
     fontFamily: getTerminalFontFamily(getCurrentTerminalFont()),
     fontSize: 13,
     cursorBlink: true,

@@ -106,6 +106,10 @@ export function setAppTheme(pref) {
   // choice on the next load without waiting for /api/preferences.
   try { localStorage.setItem('tc-app-theme', currentAppTheme); } catch (e) {}
   setCanvasBackground(currentCanvasBg);
+  // Terminal colours are resolved against the app theme, so open terminals
+  // have to be repainted when it flips. Nothing to do before init wires _ctx:
+  // no terminal exists yet, and each one resolves its own theme on creation.
+  if (_ctx) _ctx.applyTerminalTheme(_ctx.getCurrentTerminalTheme());
 }
 
 // Following the OS means tracking it for the whole session, not just at boot.

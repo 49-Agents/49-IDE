@@ -15,7 +15,11 @@ const modules = join(here, '..', 'src-client', 'modules');
  * theme token (var(--...), or rgba(var(--...-rgb), a)) so both themes stay
  * readable; a literal colour would be right in one theme only.
  */
-const literal = /rgba?\(\s*\d|(?:color|background|border|stroke|fill)[a-z-]*\s*[:=]\s*['"]?\s*(?:#[0-9a-fA-F]{3,8}\b|white\b|black\b)/;
+const literal = new RegExp([
+  /[:'"]\s*#[0-9a-fA-F]{3,8}\b(?![\w-])/.source,        // '#f44747', color:#fff (not '#add-pane-btn')
+  /\b(?:rgba?|hsla?)\(\s*\d/.source,                    // rgba(15,20,35,0.98), hsl(220 ...)
+  /(?:color|background|border|stroke|fill)\w*\s*[:=]\s*['"]?\s*(?:white|black|red|gray|grey|navy)\b/.source,
+].join('|'), 'i');
 
 for (const file of ['pane-creation.js', 'placement.js']) {
   test(`${file} draws its pickers with theme tokens, not literal colours`, () => {

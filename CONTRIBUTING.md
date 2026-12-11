@@ -124,6 +124,16 @@ npm run test:e2e
 - Follow the existing code style and conventions.
 - Include comments only where the logic isn't self-evident.
 
+## Commits and Pull Requests
+
+- Branch from `main` in your fork, one branch per fix or feature.
+- Write commit subjects in the imperative, for example "Guard the relay
+  against oversized payloads". Leave a blank line, then explain why the
+  change is needed.
+- Keep each commit a working step.
+- Open the pull request with the template: describe the change and how you
+  tested it, tick the type of change, and confirm the CLA.
+
 ## Reporting Issues
 
 Use GitHub Issues to report bugs or request features. Include:

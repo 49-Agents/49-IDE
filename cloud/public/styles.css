@@ -272,6 +272,13 @@ html, body {
   outline-style: solid;
 }
 
+/* The Settings dialog scrolls. Focus scrolls a control only just into view,
+   leaving its ring cut off at the dialog edge; the margin keeps the ring
+   (and, for a switch, the 22px track below its zero-size checkbox) in view. */
+#settings-modal :is(button, input, select, textarea) {
+  scroll-margin-block: 32px;
+}
+
 /* These text fields are built in JS with an inline outline:none, which only
    !important can outrank from here. */
 :is(#settings-theme-search, #settings-font-search, .hud-device-name-input,

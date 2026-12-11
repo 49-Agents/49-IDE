@@ -1,10 +1,10 @@
 // ─── Pane Refresh Teardown ────────────────────────────────────────────────
-// Git-graph, folder and beads panes each poll their agent on an interval and
-// stash the timer id in a per-type Map keyed by pane id.
+// Git-graph, folder and beads panes each poll their agent (see poll.js) and
+// stash the poll handle in a per-type Map keyed by pane id.
 //
 // Their render functions are re-entrant: loadPanesFromAgent re-renders every
 // pane of an agent whenever that agent comes back online, and each render
-// starts a fresh interval. Without this teardown the previous timer id is
+// starts a fresh poll. Without this teardown the previous poll handle is
 // overwritten in the Map and becomes unreachable — it keeps firing forever,
 // holding the detached pane subtree alive through its closure and polling the
 // agent for a pane that is no longer in the document. Reconnect flaps then
@@ -21,12 +21,12 @@
  * node is removed, and the render is then safe to run repeatedly for the same
  * pane id.
  *
- * @param {Map<string, {refreshInterval?: number}>} paneMap Per-type registry.
+ * @param {Map<string, {poll?: {stop(): void}}>} paneMap Per-type registry.
  * @param {string} paneId Pane being re-rendered.
  */
 export function clearPaneRefresh(paneMap, paneId) {
   if (!paneMap) return;
   const info = paneMap.get(paneId);
-  if (info?.refreshInterval) clearInterval(info.refreshInterval);
+  info?.poll?.stop();
   paneMap.delete(paneId);
 }

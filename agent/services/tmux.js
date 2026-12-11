@@ -1,4 +1,4 @@
-import { exec } from 'child_process';
+import { exec, execFile } from 'child_process';
 import { promisify } from 'util';
 import { readdirSync, statSync, readFileSync } from 'fs';
 import { readdir, stat, open as fsOpen } from 'fs/promises';
@@ -8,12 +8,17 @@ import { v4 as uuidv4 } from 'uuid';
 import { escapeShellArg, validateWorkingDirectory, validatePositiveInt } from './sanitize.js';
 import { loadTerminalState, saveTerminalState, removeTerminalFromStorage } from './storage.js';
 import { config } from '../src/config.js';
+import { parsePidList, parsePsRows, parentsWithClaudeChild } from './processTree.js';
 
 // tmux command prefix for this instance. Non-default instances run their own
 // tmux server (tmux -L <key>) so their terminals stay separate.
 const TMUX = config.tmuxCommand;
+// The same prefix as a file and arguments, for execFile (no shell). The
+// instance key is sanitised to [a-z0-9-], so splitting on spaces is safe.
+const [TMUX_FILE, ...TMUX_ARGS] = TMUX.split(' ');
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 // Claude session ID resolution: PID → sessionId via debug logs
 const CLAUDE_DEBUG_DIR = join(homedir(), '.claude', 'debug');
@@ -60,6 +65,30 @@ setInterval(() => {
     if (now - entry.timestamp > LOCATION_CACHE_TTL) locationCache.delete(key);
   }
 }, 300000).unref();
+
+/**
+ * Which of the given pane shell PIDs have a direct child whose command line
+ * mentions claude. One pgrep for every pane and one ps for all their children,
+ * instead of a pgrep and a ps per pane; same facts, same rule (processTree.js).
+ * Any failure leaves the panes as non-Claude, as the per-pane checks did.
+ */
+async function findParentsWithClaudeChild(panePids) {
+  if (panePids.length === 0) return new Set();
+  // Both tools exit 1 when some or all PIDs are gone (pgrep: no child; ps: a
+  // child exited between the two calls) and still print what they found, as
+  // the old `|| true` forms did.
+  const run = async (file, args) => {
+    try {
+      return (await execFileAsync(file, args)).stdout;
+    } catch (err) {
+      return typeof err?.stdout === 'string' ? err.stdout : '';
+    }
+  };
+  const childPids = parsePidList(await run('pgrep', ['-P', panePids.join(',')]));
+  if (childPids.length === 0) return new Set();
+  const psOut = await run('ps', ['-ww', '-o', 'pid=,ppid=,args=', '-p', childPids.join(',')]);
+  return parentsWithClaudeChild(panePids, parsePsRows(psOut));
+}
 
 /**
  * Resolve Claude session ID for a given PID by scanning debug log files.
@@ -592,9 +621,10 @@ export class TmuxService {
   async batchGetSessionInfo() {
     const results = {};
     try {
-      const { stdout } = await execAsync(
-        `${TMUX} list-panes -a -F "#{session_name}|#{pane_current_command}|#{pane_current_path}|#{pane_active}|#{pane_pid}|#{alternate_on}" 2>/dev/null`
-      );
+      const { stdout } = await execFileAsync(TMUX_FILE, [
+        ...TMUX_ARGS, 'list-panes', '-a', '-F',
+        '#{session_name}|#{pane_current_command}|#{pane_current_path}|#{pane_active}|#{pane_pid}|#{alternate_on}',
+      ]);
       for (const line of stdout.trim().split('\n')) {
         if (!line || !line.startsWith('tc2-')) continue;
         const parts = line.split('|');
@@ -723,30 +753,18 @@ export class TmuxService {
     }
 
     if (nonClaudeIds.length > 0) {
-      const fallbackChecks = nonClaudeIds.map(async (id) => {
-        const info = sessionInfo[id];
-        const pid = parseInt(info.pid, 10);
-        if (isNaN(pid) || pid <= 0) return;
-        try {
-          // Get PIDs of direct child processes of the shell
-          const { stdout: childOutput } = await execAsync(
-            `pgrep -P ${pid} 2>/dev/null || true`
-          );
-          const childPids = childOutput.trim().split('\n').filter(p => /^\d+$/.test(p));
-          if (childPids.length === 0) return;
-
-          // Check command lines of child processes for 'claude'
-          const { stdout: psOutput } = await execAsync(
-            `ps -p ${childPids.join(',')} -o args= 2>/dev/null || true`
-          );
-          if (/claude/i.test(psOutput)) {
-            info.isClaude = true;
-          }
-        } catch {
-          // Process inspection failed — leave as non-Claude
-        }
-      });
-      await Promise.all(fallbackChecks);
+      const panePids = new Map(); // pane pid -> terminal ids
+      for (const id of nonClaudeIds) {
+        const pid = parseInt(sessionInfo[id].pid, 10);
+        if (isNaN(pid) || pid <= 0) continue;
+        const key = String(pid);
+        if (!panePids.has(key)) panePids.set(key, []);
+        panePids.get(key).push(id);
+      }
+      const claudeParents = await findParentsWithClaudeChild([...panePids.keys()]);
+      for (const pid of claudeParents) {
+        for (const id of panePids.get(pid)) sessionInfo[id].isClaude = true;
+      }
     }
 
     // Mark remaining non-Claude terminals

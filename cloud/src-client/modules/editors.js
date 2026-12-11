@@ -344,6 +344,10 @@ export function setupFileEditorListeners(paneEl, paneData) {
   function setRefreshRate(focused) {
     clearInterval(refreshInterval);
     refreshInterval = setInterval(doRefresh, focused ? 1000 : 30000);
+    // deletePane clears whatever id is stored here, so it has to follow the
+    // replacement; otherwise closing the pane clears a timer that is already
+    // gone and the live one polls the file forever.
+    if (editorInfo) editorInfo.refreshInterval = refreshInterval;
     if (focused) doRefresh();
   }
 

@@ -9,15 +9,19 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
 import { config } from '../config.js';
+import { getFileDigest } from '../utils/fileDigest.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const dlDir = resolve(__dirname, '..', '..', 'dl');
+const defaultDlDir = resolve(__dirname, '..', '..', 'dl');
 
 /**
  * Set up download routes on the Express app.
  * These are PUBLIC (no auth required) — the installer itself handles auth via token.
+ *
+ * @param {object} [options]
+ * @param {string} [options.dlDir] - Directory the tarball is served from
  */
-export function setupDownloadRoutes(app) {
+export function setupDownloadRoutes(app, { dlDir = defaultDlDir } = {}) {
 
   // GET /dl/install.sh — Dynamic installer script
   // The cloud URL is derived from the request's Host header.
@@ -61,6 +65,27 @@ export function setupDownloadRoutes(app) {
       return res.status(404).send('Agent tarball not found. Run the build script first.');
     }
     res.sendFile(tarball);
+  });
+
+  // GET /dl/49-agent.tar.gz.sha256 — SHA-256 of the tarball above, in
+  // sha256sum format. The agent updater refuses to install a tarball that does
+  // not match it. Computed from the file on disk (cached until its size or
+  // mtime changes), so a tarball rebuilt or replaced by hand is never paired
+  // with a stale digest.
+  app.get('/dl/49-agent.tar.gz.sha256', async (req, res) => {
+    const tarball = resolve(dlDir, '49-agent.tar.gz');
+    let digest;
+    try {
+      digest = await getFileDigest(tarball);
+    } catch (err) {
+      if (err.code === 'ENOENT') {
+        return res.status(404).type('text/plain').send('Agent tarball not found. Run the build script first.');
+      }
+      console.error('[cloud] Could not hash agent tarball:', err.message);
+      return res.status(503).type('text/plain').send('Agent tarball checksum unavailable, try again.');
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('text/plain').send(`${digest}  49-agent.tar.gz\n`);
   });
 }
 

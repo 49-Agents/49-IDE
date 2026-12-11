@@ -2752,11 +2752,12 @@ body.hide-pane-new-tab .pane-new-tab {
   padding: 0;
   width: 42px;
   height: 42px;
-  background: rgba(var(--surface-2), 0.95);
+  /* Opaque rather than 95% over a backdrop blur: the toast animates
+     continuously, and a blurred backdrop under an animating element is
+     recomputed every frame. At 95% the blur showed through as a 5% tint. */
+  background: rgb(var(--surface-2));
   border: 1px solid rgba(var(--accent-rgb), 0.2);
   border-radius: 12px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   box-shadow:
     0 4px 16px rgba(var(--sink-rgb), 0.4),
     inset 0 1px 0 var(--ink-05);
@@ -3064,6 +3065,14 @@ body.hide-pane-new-tab .pane-new-tab {
   50% { transform: translateX(2px); }
   75% { transform: translateX(-1px); }
   100% { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No pulsing or shaking; the state colour and border still mark it.
+     !important to override the escalated styles, which use it. */
+  .notification-toast.visible {
+    animation: none !important;
+  }
 }
 
 /* === Toast Tooltip (right-click hint) === */

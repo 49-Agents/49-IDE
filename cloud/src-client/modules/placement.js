@@ -721,11 +721,11 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
       backBar.style.cssText = 'display:flex; align-items:center; gap:10px; padding:8px 16px; border-bottom:1px solid var(--ink-06); flex-shrink:0;';
       const backBtn = document.createElement('button');
       backBtn.setAttribute('data-nav-item', '');
-      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-50); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
+      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-60); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
       backBtn.textContent = '\u2190 Back';
       backBtn.addEventListener('click', () => navigateFolder(folderPath));
       backBtn.addEventListener('mouseenter', () => { backBtn.style.color = 'var(--text-bright)'; });
-      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-50)'; });
+      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-60)'; });
       backBar.appendChild(backBtn);
 
       const scanStatus = document.createElement('span');

@@ -799,7 +799,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
   const headerHTML = `
     ${_ctx.deviceLabelHtml(device, 'font-size:11px; padding:2px 8px;')}
     <span style="color:var(--ink-70); font-size:13px; font-weight:500;">Browse Files</span>
-    <button id="file-browser-new" style="margin-left:auto; background:rgba(var(--accent-rgb),0.2); border:1px solid rgba(var(--accent-rgb),0.3); color:var(--ink-70); font-size:12px; cursor:pointer; padding:4px 10px; border-radius:6px; transition:all 0.15s;">+ New File</button>`;
+    <button id="file-browser-new" style="margin-left:auto; background:rgba(var(--accent-rgb),0.2); border:1px solid rgba(var(--accent-rgb),0.3); color:var(--ink-80); font-size:12px; cursor:pointer; padding:4px 10px; border-radius:6px; transition:all 0.15s;">+ New File</button>`;
   const { overlay, header, breadcrumbBar, contentArea, closeBrowser, addCleanup } = createBrowserOverlay('file-browser', headerHTML);
 
   // Attach keyboard nav to the overlay
@@ -811,7 +811,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
   // New File button handler
   const newFileBtn = header.querySelector('#file-browser-new');
   newFileBtn.addEventListener('mouseenter', () => { newFileBtn.style.background = 'rgba(var(--accent-rgb),0.35)'; newFileBtn.style.color = 'var(--text-bright)'; });
-  newFileBtn.addEventListener('mouseleave', () => { newFileBtn.style.background = 'rgba(var(--accent-rgb),0.2)'; newFileBtn.style.color = 'var(--ink-70)'; });
+  newFileBtn.addEventListener('mouseleave', () => { newFileBtn.style.background = 'rgba(var(--accent-rgb),0.2)'; newFileBtn.style.color = 'var(--ink-80)'; });
   newFileBtn.addEventListener('click', () => {
     const existing = contentArea.querySelector('.new-file-input-row');
     if (existing) { existing.querySelector('input').focus(); return; }
@@ -1071,11 +1071,11 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
 
       const backBtn = document.createElement('button');
       backBtn.setAttribute('data-nav-item', '');
-      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-50); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
+      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-60); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
       backBtn.textContent = '\u2190 Back';
       backBtn.addEventListener('click', () => navigateFolder(folderPath));
       backBtn.addEventListener('mouseenter', () => { backBtn.style.color = 'var(--text-bright)'; });
-      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-50)'; });
+      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-60)'; });
       toggleBar.appendChild(backBtn);
 
       const scanStatus = document.createElement('span');

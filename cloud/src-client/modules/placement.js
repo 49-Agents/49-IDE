@@ -749,7 +749,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
           <svg viewBox="0 0 24 24" width="16" height="16" style="color:var(--accent-soft-hex);">${ICON_BEADS}</svg>
           <span style="flex:1; overflow:hidden;">
             <strong style="color:var(--ink-90);">${escapeHtml(proj.name)}</strong><br>
-            <span style="color:var(--ink-50); font-size:11px;">${escapeHtml(proj.path)}</span>
+            <span style="color:var(--ink-55); font-size:11px;">${escapeHtml(proj.path)}</span>
           </span>
         `;
         item.addEventListener('click', () => {

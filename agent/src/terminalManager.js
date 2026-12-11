@@ -410,8 +410,13 @@ export const terminalManager = {
       conn.ttydWs.send(msg);
     }
 
-    // Also resize the tmux pane (and persist pixel size if provided)
-    tmuxService.resizeTerminal(terminalId, cols, rows, pixelWidth, pixelHeight);
+    // Also resize the tmux pane (and persist pixel size if provided). Nothing
+    // awaits this, and it rejects for a terminal this agent does not know (a
+    // tab still open after its terminals were closed elsewhere keeps sending
+    // resizes), so the rejection is handled here: unhandled, it exits the agent.
+    tmuxService.resizeTerminal(terminalId, cols, rows, pixelWidth, pixelHeight).catch((err) => {
+      console.warn(`[TerminalManager] tmux resize failed for ${String(terminalId).slice(0,8)}: ${err.message}`);
+    });
   },
 
   /**

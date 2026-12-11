@@ -34,3 +34,32 @@ export function minimapSignature({
   }
   return sig;
 }
+
+// ─── Minimap loop mode ────────────────────────────────────────────────────────
+
+/**
+ * How long the loop keeps running every frame after the last change or input.
+ * Long enough to bridge the gaps between pointer and wheel events during a
+ * gesture, short enough that an idle page stops producing frames quickly.
+ */
+export const MINIMAP_ACTIVE_MS = 300;
+
+/** Poll interval while parked, for changes that come without local input. */
+export const MINIMAP_PARKED_POLL_MS = 250;
+
+/**
+ * When the render loop should next look at the signature:
+ * - 'active': every animation frame, while something changed or the user
+ *   gave input within the last MINIMAP_ACTIVE_MS, so pans, zooms and drags
+ *   are tracked frame by frame.
+ * - 'parked': no animation frames; a slow timer polls the signature and
+ *   input events wake the loop back into 'active'.
+ * - 'stopped': nothing at all, while the minimap is disabled or the tab is
+ *   hidden (re-enabling it or the tab becoming visible restarts the loop).
+ */
+export function minimapLoopMode({
+  now, lastChangeAt, visible, enabled, activeMs = MINIMAP_ACTIVE_MS,
+}) {
+  if (!enabled || !visible) return 'stopped';
+  return now - lastChangeAt < activeMs ? 'active' : 'parked';
+}

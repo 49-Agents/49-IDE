@@ -28,6 +28,7 @@ import { initRenderersDeps, expandPane, collapsePane, renderNotePane, initNoteMo
 import { initPaneInteractionDeps, applyPaneZoom, setupPaneListeners, findSnapTargets, findResizeSnapTargets, updateSnapGuide, showSnapGuides, removeSnapGuides, startDrag, startResizeHold, activateResize } from './modules/pane-interaction.js';
 import { initHudDeps, createHudContainer, toggleHudHidden, applyPaneVisibility, checkAutoHideHud, applyNoHudMode, createHud, pollHud, restartHudPolling, renderHud, clearDeviceHighlight, createAgentsHud, createChatHud, fetchAgentsUsage, renderAgentsHud, applyTerminalTheme, updateHudDotColor, getHudExpanded, setHudExpanded, getAgentsHudExpanded, setAgentsHudExpanded, getFeedbackHudExpanded, setFeedbackHudExpanded, getHudHidden, setHudHidden, getFleetPaneHidden, setFleetPaneHidden, getAgentsPaneHidden, setAgentsPaneHidden, getDeviceColorOverrides, setDeviceColorOverrides, getHudData, setHoveredDeviceName, startHudRenderTimer, startAgentsUsagePolling, stopAgentsUsagePolling } from './modules/hud.js';
 import { initEditorsDeps, setupImageButtonHandlers, setupTextOnlyToggle, setupFileEditorListeners, initTerminal } from './modules/editors.js';
+import { shouldShowHotkeyTip, isTouchPrimary } from './modules/hotkey-tip.js';
 import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderProjectRectangles, renderCheckpointPane, startProjectCreation, createCheckpointPane, createProjectsSidebar, applyProjectsSidebarPosition, toggleProjectsSidebar, renderProjectsSidebar, saveProjectsToCloud, loadProjectsFromPrefs, startProjectsSidebarRefresh } from './modules/projects.js';
 
 // 49Agents - Mobile-first terminal pane management
@@ -273,6 +274,7 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
    * It sits centre-bottom rather than in the toast corner, where notification
    * toasts have trained people to ignore things, and it clears itself when
    * either hotkey is actually pressed, so the card doubles as the exercise.
+   * Phones and tablets never see it: they have no Tab key to press.
    */
   const _hotkeyTip = {
     KEY: 'tc_hotkey_tip',
@@ -280,7 +282,11 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
     _onKey: null,
 
     show() {
-      try { if (localStorage.getItem(this.KEY)) return; } catch (e) { return; }
+      let stored;
+      try { stored = localStorage.getItem(this.KEY); } catch (e) { return; }
+      // Skipped, not dismissed, on touch-primary devices: nothing is stored,
+      // so a tablet later paired with a keyboard and trackpad still gets it.
+      if (!shouldShowHotkeyTip({ stored, touchPrimary: isTouchPrimary() })) return;
       if (this._el) return;
 
       const card = document.createElement('div');

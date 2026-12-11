@@ -13,11 +13,6 @@ export const test = base.extend({
         // Suppress the consent modal, which is time-triggered but would cover
         // the canvas if a run ever crossed its threshold.
         localStorage.setItem('tc_onboarding_seen', '1');
-        // The first-run hotkey card is a 300px-wide overlay pinned to
-        // bottom-centre, outside #canvas-container, so every touch that lands
-        // on it is invisible to the canvas listeners. Left in place it silently
-        // swallows gestures aimed at the lower half of a phone screen.
-        localStorage.setItem('tc_hotkey_tip', 'dismissed');
       } catch (e) {}
     });
     await use(page);

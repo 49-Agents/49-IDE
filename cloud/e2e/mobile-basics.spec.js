@@ -199,3 +199,25 @@ test('the canvas does not scroll the document', async ({ page }) => {
   const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
   expect(scroll).toEqual({ x: 0, y: 0 });
 });
+
+test('the first-run Tab-hotkey card does not appear on a phone', async ({ page }) => {
+  // The card teaches Tab+H and Tab+M, which a phone cannot press, and as a
+  // fixed overlay outside the canvas container it swallowed touches aimed at
+  // the lower-middle of the screen. The harness no longer seeds it away, so
+  // every spec here also runs with whatever the app decides on first load.
+  //
+  // The card is created in the same synchronous step as the HUD container,
+  // so once that exists the decision has been made.
+  await expect(page.locator('#hud-container')).toBeAttached();
+  await expect(page.locator('#hotkey-tip')).toHaveCount(0);
+  // Skipped, not dismissed: a later keyboard session should still see it.
+  expect(await page.evaluate(() => localStorage.getItem('tc_hotkey_tip'))).toBeNull();
+
+  const view = page.viewportSize();
+  const before = await readView(page);
+  await drag(touch,
+    { x: view.width / 2, y: view.height - 120 },
+    { x: view.width / 2 - 80, y: view.height - 280 });
+  const after = await readView(page);
+  expect(after.panY).toBeLessThan(before.panY - 50);
+});

@@ -2777,7 +2777,10 @@ body.hide-pane-new-tab .pane-new-tab {
   opacity: 1;
   transform: translateX(0);
   animation: notification-glow 2.6s ease-in-out infinite, notification-nudge 3.2s ease-in-out infinite;
-  animation-delay: 0.4s, 1.3s;
+  /* Chrome runs this pair on the main thread, every frame, when they start
+     with positive delays. The negative delays keep the old 0.4s/1.3s rhythm
+     from the second cycle on, and let the compositor run them. */
+  animation-delay: -2.2s, -1.9s;
 }
 
 .notification-toast.visible:hover {
@@ -3056,15 +3059,17 @@ body.hide-pane-new-tab .pane-new-tab {
 .notification-toast.visible.state-question,
 .notification-toast.visible.state-inputNeeded {
   animation: notification-glow 2.6s ease-in-out infinite, notification-nudge 3.2s ease-in-out infinite, notification-entry-shake 0.4s ease-out;
-  animation-delay: 0.4s, 1.3s, 0s;
+  animation-delay: -2.2s, -1.9s, 0s;
 }
 
+/* On translate, not transform: a second transform animation next to the
+   nudge keeps both off the compositor. */
 @keyframes notification-entry-shake {
-  0% { transform: translateX(0); }
-  25% { transform: translateX(-2px); }
-  50% { transform: translateX(2px); }
-  75% { transform: translateX(-1px); }
-  100% { transform: translateX(0); }
+  0% { translate: 0; }
+  25% { translate: -2px; }
+  50% { translate: 2px; }
+  75% { translate: -1px; }
+  100% { translate: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

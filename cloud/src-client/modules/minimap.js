@@ -1,7 +1,9 @@
 // ─── Minimap ──────────────────────────────────────────────────────────────
 // Canvas minimap rendering, navigation, and visibility management.
 
-import { minimapSignature } from './minimap-signature.js';
+import {
+  minimapSignature, minimapLoopMode, MINIMAP_PARKED_POLL_MS,
+} from './minimap-signature.js';
 
 let _ctx = null; // injected dependencies
 
@@ -28,6 +30,7 @@ function watchTheme() {
   themeObserver = new MutationObserver(() => {
     themeCache = new Map();
     themeGen++;
+    wakeMinimap();
   });
   themeObserver.observe(document.documentElement, {
     attributes: true, attributeFilter: ['data-theme', 'class', 'style'],
@@ -57,6 +60,11 @@ let minimapEls = null;
 let minimapTimerId = null;
 // Signature of the last frame actually drawn; null forces the next draw.
 let lastDrawnSig = null;
+// Last time the picture changed or input arrived; see minimapLoopMode().
+let lastChangeAt = -Infinity;
+// Cleared by hideMinimap(): input then must not bring the loop back.
+let loopRunning = false;
+let inputWatched = false;
 
 export function setMinimapEnabled(val) {
   minimapEnabled = val;
@@ -92,12 +100,9 @@ function createMinimap() {
 
   // A browser may drop the canvas bitmap (GPU reset, long-backgrounded tab)
   // and hand back a blank one; redraw then even if nothing else changed.
-  // Not every browser fires contextrestored for 2D canvases, so also redraw
-  // whenever the tab comes back to the foreground.
-  cvs.addEventListener('contextrestored', () => { lastDrawnSig = null; });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) lastDrawnSig = null;
-  });
+  // Not every browser fires contextrestored for 2D canvases, so the loop also
+  // redraws whenever the tab comes back to the foreground (watchInput()).
+  cvs.addEventListener('contextrestored', () => { lastDrawnSig = null; wakeMinimap(); });
   watchTheme();
 
   return { wrap, cvs, ctx };
@@ -147,7 +152,11 @@ export function renderMinimap() {
 
   if (state.panes.length === 0) {
     wrap.style.display = 'none';
-    if (minimapVisible) { minimapVisible = false; document.body.classList.add('minimap-hidden'); }
+    if (minimapVisible) {
+      minimapVisible = false;
+      document.body.classList.add('minimap-hidden');
+      lastChangeAt = performance.now();
+    }
     return;
   }
 
@@ -186,6 +195,9 @@ export function renderMinimap() {
   });
   if (sig === lastDrawnSig) return;
   lastDrawnSig = null;
+  // A real change: keep the loop per-frame for a while (this also brings
+  // it out of the parked poll when the poll is what noticed the change).
+  lastChangeAt = performance.now();
   themeIncomplete = false;
 
   const padding = 40;
@@ -270,8 +282,8 @@ export function renderMinimap() {
 }
 
 export function hideMinimap() {
-  if (minimapTimerId) { clearTimeout(minimapTimerId); minimapTimerId = null; }
-  if (minimapRafId) { cancelAnimationFrame(minimapRafId); minimapRafId = null; }
+  loopRunning = false;
+  cancelMinimapTick();
   if (minimapEls) {
     minimapEls.wrap.style.display = 'none';
     minimapVisible = false;
@@ -280,26 +292,90 @@ export function hideMinimap() {
   document.body.classList.add('minimap-hidden');
 }
 
-export function startMinimapLoop() {
-  if (minimapRafId || minimapTimerId) return;
-  function tick() {
-    minimapRafId = null;
-    renderMinimap();
-    // Disabled: nothing can show it until setMinimapEnabled(true), which
-    // restarts the loop, so stop waking up at all.
-    if (!minimapEnabled) return;
-    if (minimapVisible) {
-      minimapRafId = requestAnimationFrame(tick);
-    } else {
-      // Enabled but hidden because the canvas has no panes: poll slowly so
-      // it appears when one is added.
-      minimapTimerId = setTimeout(() => {
-        minimapTimerId = null;
-        minimapRafId = requestAnimationFrame(tick);
-      }, 200);
-    }
+function cancelMinimapTick() {
+  if (minimapTimerId) { clearTimeout(minimapTimerId); minimapTimerId = null; }
+  if (minimapRafId) { cancelAnimationFrame(minimapRafId); minimapRafId = null; }
+}
+
+// One frame of the loop, then decide when to look again. Only one of
+// minimapRafId / minimapTimerId is ever set, so there is a single loop.
+function minimapTick() {
+  minimapRafId = null;
+  renderMinimap();
+  scheduleMinimapTick();
+}
+
+function minimapPoll() {
+  minimapTimerId = null;
+  // Changes that come without local input (a pane added by another device,
+  // focus moved by code) are found here; a change sets lastChangeAt, so the
+  // loop goes back to per-frame below.
+  renderMinimap();
+  scheduleMinimapTick();
+}
+
+function scheduleMinimapTick() {
+  if (!loopRunning || minimapRafId || minimapTimerId) return;
+  const mode = minimapLoopMode({
+    now: performance.now(), lastChangeAt,
+    visible: !document.hidden, enabled: minimapEnabled,
+  });
+  if (mode === 'active') {
+    minimapRafId = requestAnimationFrame(minimapTick);
+  } else if (mode === 'parked') {
+    // Also covers an enabled minimap with no panes yet: pane creation does
+    // not notify the minimap, so the poll makes it appear.
+    minimapTimerId = setTimeout(minimapPoll,
+      minimapVisible ? MINIMAP_PARKED_POLL_MS : 200);
   }
-  minimapRafId = requestAnimationFrame(tick);
+  // 'stopped': disabled (setMinimapEnabled(true) restarts the loop) or the
+  // tab is hidden (visibilitychange wakes it).
+}
+
+/**
+ * Something may have changed what the minimap shows: run the loop per frame
+ * again. Cheap enough to call from every input event; does nothing more than
+ * note the time when the loop is already per-frame.
+ */
+export function wakeMinimap() {
+  lastChangeAt = performance.now();
+  if (!loopRunning || minimapRafId || !minimapEnabled || document.hidden) return;
+  if (minimapTimerId) { clearTimeout(minimapTimerId); minimapTimerId = null; }
+  minimapRafId = requestAnimationFrame(minimapTick);
+}
+
+// Input that can pan, zoom, move, resize, add, remove or focus panes. The
+// listeners only wake the loop; they are passive and never stop the event.
+function watchInput() {
+  if (inputWatched) return;
+  inputWatched = true;
+  const opts = { capture: true, passive: true };
+  const wake = () => wakeMinimap();
+  for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart', 'touchmove', 'resize']) {
+    window.addEventListener(type, wake, opts);
+  }
+  window.addEventListener('pointermove', (e) => { if (e.buttons) wakeMinimap(); }, opts);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (minimapTimerId) { clearTimeout(minimapTimerId); minimapTimerId = null; }
+      return;
+    }
+    // Some browsers drop a background canvas's bitmap without firing
+    // contextrestored, so redraw on return as well.
+    lastDrawnSig = null;
+    wakeMinimap();
+  });
+}
+
+export function startMinimapLoop() {
+  loopRunning = true;
+  watchInput();
+  lastChangeAt = performance.now();
+  if (minimapRafId) return;
+  if (minimapTimerId) { clearTimeout(minimapTimerId); minimapTimerId = null; }
+  // Always run one frame, even when disabled, so renderMinimap() can apply
+  // the hidden state; the tick then stops the loop.
+  minimapRafId = requestAnimationFrame(minimapTick);
 }
 
 export function calcPlacementPos(placementPos, halfW, halfH) {

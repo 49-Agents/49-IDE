@@ -246,6 +246,14 @@ html, body {
   outline-style: solid;
 }
 
+/* These text fields are built in JS with an inline outline:none, which only
+   !important can outrank from here. */
+:is(#settings-theme-search, #settings-font-search, .hud-device-name-input,
+    .new-file-input-row input):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
+  outline-offset: var(--focus-ring-offset);
+}
+
 /* Unified scrollbar style — matches terminal pane scrollbars */
 .tc-scrollbar,
 .tc-scrollbar * {
@@ -607,7 +615,6 @@ body.minimap-hidden #controls {
   font-weight: 400;
   padding: 2px 6px;
   text-align: center;
-  outline: none;
   z-index: 10;
 }
 .pane-name-input:focus {
@@ -2392,7 +2399,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
-  outline: none;
   width: 100px;
   font-family: inherit;
   letter-spacing: 0.02em;
@@ -3865,7 +3871,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 11px;
   padding: 8px 10px;
   resize: none;
-  outline: none;
   transition: border-color 0.2s ease;
   box-sizing: border-box;
 }
@@ -4081,7 +4086,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 11px;
   padding: 8px 10px;
   resize: none;
-  outline: none;
   transition: border-color 0.2s ease;
   box-sizing: border-box;
 }
@@ -4884,7 +4888,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 0.917em;
   font-family: "JetBrains Mono", "Fira Code", monospace;
   color: var(--text-primary);
-  outline: none;
   transition: border-color 0.15s ease;
   box-sizing: border-box;
 }
@@ -4933,7 +4936,6 @@ body.hide-pane-new-tab .pane-new-tab {
   color: var(--ink-90);
   font-size: 12px;
   font-family: inherit;
-  outline: none;
 }
 
 .beads-create-title:focus {
@@ -5500,7 +5502,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: inherit;
   padding: 1px 4px;
   border-radius: 3px;
-  outline: none;
   width: 60%;
 }
 
@@ -6550,7 +6551,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-family: 'Montserrat', sans-serif;
-  outline: none;
   width: 150px;
 }
 
@@ -6658,7 +6658,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   font-weight: 600;
   color: rgba(var(--accent-rgb), 0.9);
   font-family: 'Montserrat', sans-serif;
-  outline: none;
   width: 80px;
   text-align: center;
 }
@@ -6907,7 +6906,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   color: var(--text-primary);
   font-size: 13px;
   font-family: inherit;
-  outline: none;
   box-sizing: border-box;
 }
 
@@ -7428,7 +7426,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   color: var(--text-primary);
   font-family: 'JetBrains Mono', monospace;
   font-size: 14px;
-  outline: none;
   transition: border-color 0.2s ease;
 }
 

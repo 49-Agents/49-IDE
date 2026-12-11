@@ -16,6 +16,7 @@ import { setupPaneListeners } from './pane-interaction.js';
 import { setupImageButtonHandlers, setupTextOnlyToggle } from './editors.js';
 import { calcPlacementPos } from './minimap.js';
 import { clearPaneRefresh } from './pane-refresh.js';
+import { createPoll } from './poll.js';
 import { loadMonaco, loadMarkdown } from './lazy-deps.js';
 import { uploadFiles } from './file-upload.js';
 
@@ -1153,12 +1154,14 @@ export function renderFolderPane(paneData) {
     renderTree();
   }
 
-  const refreshInterval = setInterval(() => {
-    refreshTree().catch(() => {});
-    fetchGitStatus();
-  }, 5000);
+  // Listing and git status feed only this pane's tree, so the poll stops
+  // while nobody can see it.
+  const poll = createPoll(() => Promise.all([
+    refreshTree().catch(() => {}),
+    fetchGitStatus(),
+  ]), 5000, { inViewOf: pane });
 
-  _ctx.folderPanes.set(paneData.id, { refreshInterval });
+  _ctx.folderPanes.set(paneData.id, { poll });
 
   fetchDir(paneData.folderPath).then(() => renderTree()).catch(err => {
     treeContainer.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(err.message)}</div>`;
@@ -1338,12 +1341,11 @@ export function setupBeadsListeners(paneEl, paneData) {
     });
   });
 
-  // Auto-refresh every 10 seconds
-  const refreshInterval = setInterval(() => {
-    fetchBeadsData(paneEl, paneData);
-  }, 10000);
+  // Auto-refresh every 10 seconds while the pane can be seen; the issue list
+  // is drawn only here.
+  const poll = createPoll(() => fetchBeadsData(paneEl, paneData), 10000, { inViewOf: paneEl });
 
-  _ctx.beadsPanes.set(paneData.id, { refreshInterval });
+  _ctx.beadsPanes.set(paneData.id, { poll });
 }
 
 export async function fetchBeadsData(paneEl, paneData) {

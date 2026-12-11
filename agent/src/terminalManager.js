@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import { spawn, execSync } from 'child_process';
+import { createOutputBatcher } from './outputBatcher.js';
 import WebSocket from 'ws';
 import { tmuxService } from '../services/tmux.js';
 import { config } from './config.js';
@@ -24,43 +25,29 @@ const activeTerminals = new Map();
 // Stores the in-flight promise so a second caller awaits the first instead of racing.
 const pendingAttaches = new Map();
 
-// Batch terminal output over a 10ms window before emitting.
-// Collapses many small pty writes into one WebSocket message, which
-// dramatically reduces main-thread decode/render work in the browser
-// during high-throughput generation (e.g. Claude Code streaming output).
-const outputBuffers = new Map(); // terminalId -> Buffer[]
-const outputTimers  = new Map(); // terminalId -> timer
+// Batch terminal output over a 10ms window. Collapses many small pty writes
+// into one WebSocket message, which dramatically reduces main-thread
+// decode/render work in the browser during high-throughput generation (e.g.
+// Claude Code streaming output). The first chunk after a quiet period is sent
+// at once, so a keystroke echo does not wait for the window.
+const outputBatcher = createOutputBatcher({
+  windowMs: 10,
+  deliver(terminalId, data) {
+    const c = activeTerminals.get(terminalId);
+    if (!c) return false;
+    c.emitter.emit('output', data.toString('base64'));
+    return true;
+  },
+});
 
 function flushOutput(terminalId) {
-  const timer = outputTimers.get(terminalId);
-  if (timer) { clearTimeout(timer); outputTimers.delete(terminalId); }
-  const chunks = outputBuffers.get(terminalId);
-  outputBuffers.delete(terminalId);
-  if (!chunks || chunks.length === 0) return;
-  const merged = Buffer.concat(chunks);
-  const c = activeTerminals.get(terminalId);
-  if (c) c.emitter.emit('output', merged.toString('base64'));
+  outputBatcher.flush(terminalId);
 }
 
 function emitOutput(terminalId, data) {
   const conn = activeTerminals.get(terminalId);
   if (!conn) return;
-
-  let buf = outputBuffers.get(terminalId);
-  if (!buf) { buf = []; outputBuffers.set(terminalId, buf); }
-  buf.push(data);
-
-  if (!outputTimers.has(terminalId)) {
-    outputTimers.set(terminalId, setTimeout(() => {
-      outputTimers.delete(terminalId);
-      const chunks = outputBuffers.get(terminalId);
-      outputBuffers.delete(terminalId);
-      if (!chunks || chunks.length === 0) return;
-      const merged = Buffer.concat(chunks);
-      const c = activeTerminals.get(terminalId);
-      if (c) c.emitter.emit('output', merged.toString('base64'));
-    }, 10));
-  }
+  outputBatcher.push(terminalId, data);
 }
 
 // Serialize ttyd spawns to avoid tmux server lock contention.

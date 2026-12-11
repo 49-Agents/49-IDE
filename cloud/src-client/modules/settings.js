@@ -495,6 +495,13 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
       b.style.background = on ? 'rgba(var(--accent-rgb),0.9)' : 'transparent';
       b.style.color = on ? 'var(--on-accent)' : 'var(--text-muted)';
     });
+    // The terminal theme swatches follow the app theme (Default changes
+    // palette), so refresh the ones already on screen.
+    const t = shownTheme(_ctx.getCurrentTerminalTheme());
+    const headerDots = document.getElementById('settings-theme-header').querySelector('div:last-child > span');
+    if (headerDots) headerDots.innerHTML = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
+      .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');
+    if (themeBody.style.display !== 'none') renderThemeList(themeSearch.value);
     savePrefsToCloud({ appTheme: choice });
   });
 

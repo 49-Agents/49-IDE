@@ -116,6 +116,14 @@
   --ink-85: rgba(var(--ink-rgb), 0.85);
   --ink-90: rgba(var(--ink-rgb), 0.9);
   --ink-95: rgba(var(--ink-rgb), 0.95);
+
+  /* Keyboard focus ring. The accent measures 4.4:1 or better against the
+     canvas, dialogs, panes and toolbars in both themes, so one value serves
+     both; the offset leaves a gap of the underlying surface so the ring
+     still reads around accent-filled buttons. */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 3px;
+  --focus-ring-color: var(--accent-hex);
 }
 
 :root[data-theme="light"] {
@@ -212,6 +220,30 @@ html, body {
   font-weight: 200;
   background-color: var(--canvas);
   touch-action: none;
+}
+
+/* Keyboard focus ring. :focus-visible keeps it off mouse clicks on buttons.
+   Kept at (near) zero specificity so a component can still adjust it (an
+   inset ring inside a clipping container). The terminal and the Monaco
+   code and note editors are left out: focus there is the caret and the
+   pane's focused state. An outline rather than a box-shadow, so it survives
+   forced-colors mode.
+   Width, colour and offset are set at rest and only the discrete
+   outline-style flips on focus: many controls carry `transition: all`,
+   which would otherwise animate the ring in from the default outline. */
+:where(
+  button, a[href], input, select, textarea, summary,
+  [tabindex]:not([tabindex="-1"]), [role="button"], [role="menuitem"], [role="tab"]
+):not(:where(.xterm *, .monaco-editor *)) {
+  outline-width: var(--focus-ring-width);
+  outline-color: var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+:where(
+  button, a[href], input, select, textarea, summary,
+  [tabindex]:not([tabindex="-1"]), [role="button"], [role="menuitem"], [role="tab"]
+):not(:where(.xterm *, .monaco-editor *)):focus-visible {
+  outline-style: solid;
 }
 
 /* Unified scrollbar style — matches terminal pane scrollbars */

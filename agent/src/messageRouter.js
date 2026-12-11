@@ -148,6 +148,15 @@ export function createMessageRouter(sendToRelay, options = {}) {
     sendToRelay(MSG.TERMINAL_ATTACHED, { terminalId, cols, rows });
   }
 
+  // Close a terminal for good and tell browsers it is gone. Both terminal:close
+  // and DELETE /api/terminals/:id come through here: terminalManager stops the
+  // terminal's ttyd process and frees its port, then kills the tmux session.
+  async function closeTerminal(terminalId) {
+    wiredTerminals.delete(terminalId);
+    await terminalManager.closeTerminal(terminalId);
+    sendToRelay(MSG.TERMINAL_CLOSED, { terminalId });
+  }
+
   const terminalHandlers = {
     [MSG.TERMINAL_ATTACH]: async (payload) => {
       const { terminalId, cols, rows } = payload;
@@ -241,9 +250,7 @@ export function createMessageRouter(sendToRelay, options = {}) {
     },
 
     [MSG.TERMINAL_CLOSE]: async (payload) => {
-      wiredTerminals.delete(payload.terminalId);
-      await terminalManager.closeTerminal(payload.terminalId);
-      sendToRelay(MSG.TERMINAL_CLOSED, { terminalId: payload.terminalId });
+      await closeTerminal(payload.terminalId);
     },
 
     [MSG.TERMINAL_DETACH]: (payload) => {
@@ -637,7 +644,8 @@ export function createMessageRouter(sendToRelay, options = {}) {
       if (terminalMatch) {
         const id = terminalMatch[1];
         if (method === 'DELETE') {
-          await tmuxService.closeTerminal(id);
+          if (!tmuxService.getTerminal(id)) return respond(404, { error: 'Terminal not found' });
+          await closeTerminal(id);
           return respond(200, { success: true });
         }
       }

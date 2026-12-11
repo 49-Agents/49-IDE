@@ -12,6 +12,7 @@ import { isExternalInputFocused } from './utils.js';
 import { setMinimapEnabled, getMinimapEnabled, hideMinimap, startMinimapLoop } from './minimap.js';
 import { showSettingsModal, savePrefsToCloud } from './settings.js';
 import { resolveNumberHotkeyTarget } from './number-hotkeys.js';
+import { isDialogOpen } from './dialog.js';
 
 let _ctx = null;
 
@@ -26,6 +27,15 @@ export function setupKeyboardShortcuts() {
   let tabPressedInTerminal = false;
 
   document.addEventListener('keydown', (e) => {
+    // A modal dialog owns the keyboard: Tab moves focus inside it and Escape
+    // closes it (dialog.js). No chords, no move mode, no preventDefault here.
+    if (isDialogOpen()) {
+      // A dialog opened by mouse while move mode was on: keys can no longer
+      // reach move mode to end it, so cancel it rather than leave it behind.
+      if (_ctx.getMoveModeActive()) _ctx.exitMoveMode(false);
+      return;
+    }
+
     const state = _ctx.getState();
 
     // Move mode: intercept all keys. Tab gets preventDefault but flows to keyup for exit.
@@ -316,7 +326,10 @@ export function setupKeyboardShortcuts() {
       tabChordUsed = false;
       tabPressedInTerminal = false;
 
-      if (wasChord || isExternalInputFocused()) {
+      // Tab inside a dialog is focus navigation, not half of a double-tap.
+      // The held state above is still cleared, so a dialog that opened while
+      // Tab was down (Tab+S) cannot leave it stuck.
+      if (wasChord || isDialogOpen() || isExternalInputFocused()) {
         _ctx.setLastTabUpTime(0);
         return;
       }
@@ -350,6 +363,7 @@ export function setupKeyboardShortcuts() {
   // Escape: exit mention mode or clear broadcast selection
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (isDialogOpen()) return; // Escape closes the dialog and nothing else
       if (_ctx.getMentionModeActive()) {
         _ctx.exitMentionMode();
         return;
@@ -363,6 +377,7 @@ export function setupKeyboardShortcuts() {
   // Ctrl+Shift+@ → toggle mention mode
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey && e.shiftKey && e.key === '@')) return;
+    if (isDialogOpen()) return;
     e.preventDefault();
     if (_ctx.getMentionModeActive()) {
       _ctx.exitMentionMode();
@@ -389,6 +404,10 @@ export function setupKeyboardShortcuts() {
     if (!isPlus && !isMinus && !isReset) return;
 
     e.preventDefault();
+    // Would zoom a pane or the canvas hidden behind the dialog. The key is
+    // still swallowed, as it is without a dialog, so the browser does not
+    // zoom the whole page instead.
+    if (isDialogOpen()) return;
     const state = _ctx.getState();
 
     if (isReset) {
@@ -436,12 +455,16 @@ export function setupKeyboardShortcuts() {
     const paneData = _ctx.getState().panes.find(p => p.id === paneId);
     if (!paneData) return;
 
+    // With a dialog open the key is swallowed exactly as it is without one,
+    // but the pane hidden behind the dialog is not saved or closed.
     if (e.key === 's' && paneData.type === 'file') {
       e.preventDefault();
+      if (isDialogOpen()) return;
       const saveBtn = focusedPaneEl.querySelector('.save-btn');
       if (saveBtn) saveBtn.click();
     } else if (e.key === 'w') {
       e.preventDefault();
+      if (isDialogOpen()) return;
       _ctx.deletePane(paneId);
     }
   });
@@ -449,6 +472,7 @@ export function setupKeyboardShortcuts() {
   // Auto-refocus last pane when typing with nothing focused
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isDialogOpen()) return; // keys in a dialog belong to the dialog
     if (isExternalInputFocused()) return;
     const active = document.activeElement;
     if (active && active !== document.body && active.closest('.pane')) return;

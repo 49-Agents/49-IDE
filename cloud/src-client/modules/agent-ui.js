@@ -9,6 +9,7 @@
 
 import { escapeHtml } from './utils.js';
 import { getNotificationContainer } from './notifications.js';
+import { openDialog } from './dialog.js';
 
 let _ctx = null;
 
@@ -304,7 +305,7 @@ export function showAddMachineDialog() {
   const card = document.createElement('div');
   card.style.cssText = 'background:var(--surface-solid);border:1px solid var(--status-ok);border-radius:12px;padding:32px;max-width:560px;width:90%;color:var(--text-primary);font-family:monospace;';
   card.innerHTML = `
-    <h3 style="margin:0 0 12px;color:var(--status-ok);">Add Machine</h3>
+    <h3 id="add-machine-title" style="margin:0 0 12px;color:var(--status-ok);">Add Machine</h3>
     <p style="opacity:0.8;margin:0 0 10px;line-height:1.6;">
       Run a second agent on <em>another</em> computer — a desktop, a server, a VM — and its
       terminals, editors and git graphs appear on this same canvas, labelled with that
@@ -333,6 +334,13 @@ export function showAddMachineDialog() {
   `;
   overlay.appendChild(card);
   document.body.appendChild(overlay);
+  // The fleet HUD re-renders its Add Machine button on every poll, so the
+  // button that opened the dialog may be gone by the time it closes.
+  const dialog = openDialog(overlay, {
+    dialogEl: card,
+    labelledBy: 'add-machine-title',
+    returnFocus: () => document.querySelector('.add-machine-fleet-btn'),
+  });
 
   const copyBtn = document.getElementById('add-machine-copy');
   const closeBtn = document.getElementById('add-machine-close');
@@ -348,8 +356,8 @@ export function showAddMachineDialog() {
   closeBtn.addEventListener('mouseenter', () => { closeBtn.style.background = 'var(--text-muted)'; closeBtn.style.color = 'var(--canvas)'; closeBtn.style.transform = 'scale(1.03)'; });
   closeBtn.addEventListener('mouseleave', () => { closeBtn.style.background = 'transparent'; closeBtn.style.color = 'var(--text-muted)'; closeBtn.style.transform = ''; });
 
-  closeBtn.addEventListener('click', () => overlay.remove());
-  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  closeBtn.addEventListener('click', () => dialog.close());
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) dialog.close(); });
 
   // Self-hosted instances need a word about reachability before the command is
   // any use: the default bind is loopback, so another machine cannot connect

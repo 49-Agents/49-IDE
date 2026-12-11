@@ -703,6 +703,8 @@ body.minimap-hidden #controls {
 .pane.claude-working {
   background: rgba(20, 35, 75, 0.55);
   border-color: rgba(60, 105, 185, 0.5);
+  --backlight-anim: backlight-breathe-working;
+  --backlight-period: 2.5s;
   transition: border-color 0.3s ease, background 0.3s ease;
 }
 
@@ -728,7 +730,7 @@ body.minimap-hidden #controls {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  animation: backlight-breathe var(--backlight-period, 2.5s) ease-in-out infinite;
+  animation: var(--backlight-anim) var(--backlight-period) ease-in-out infinite;
 }
 
 /* Expanded panes are fixed to the viewport with insets instead of a size */
@@ -749,8 +751,20 @@ body.minimap-hidden #controls {
     inset 0 0 25px rgba(60, 105, 185, 0.045);
 }
 
-/* Same easing and period as the old keyframes: 0% and 100% rest, 50% peak */
-@keyframes backlight-breathe {
+/* Same easing and periods as the old keyframes: 0% and 100% rest, 50% peak.
+   One name per state, as before, so a change of state restarts the cycle
+   from rest instead of jumping to wherever the new period lands. */
+@keyframes backlight-breathe-working {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes backlight-breathe-permission {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes backlight-breathe-question {
   0%, 100% { opacity: 0; }
   50% { opacity: 1; }
 }
@@ -763,6 +777,7 @@ body.minimap-hidden #controls {
 .pane.claude-permission,
 .pane.claude-input-needed {
   background: rgba(55, 15, 15, 0.5);
+  --backlight-anim: backlight-breathe-permission;
   --backlight-period: 1.2s;
   /* At 0.5 over the pane's 0.6 border this gives the old 0.8 peak, and
      alpha composites linearly in between. */
@@ -790,6 +805,7 @@ body.minimap-hidden #controls {
 /* Question — purple glow, breathing */
 .pane.claude-question {
   background: rgba(65, 35, 85, 0.55);
+  --backlight-anim: backlight-breathe-question;
   --backlight-period: 1.2s;
   --backlight-edge: rgba(233, 170, 255, 0.5);
 }

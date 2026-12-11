@@ -9,6 +9,8 @@
 import { APP_VERSION, TERMINAL_FONTS, CANVAS_BACKGROUNDS, APP_THEMES } from './constants.js';
 import { getTerminalFontFamily } from './utils.js';
 import { setSoundEnabled as _setSoundEnabled } from './sounds.js';
+import { isLocalMode } from './agent-ui.js';
+import { accountCardHtml } from './account-card.js';
 
 let _ctx = null;
 
@@ -264,16 +266,7 @@ export function showSettingsModal() {
       <button id="settings-close-btn" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;">&times;</button>
     </div>
 
-    <div style="background:var(--ink-03);border:1px solid var(--ink-06);border-radius:8px;padding:14px;margin-bottom:16px;">
-      <div style="display:flex;align-items:center;gap:12px;">
-        ${user.avatar ? `<img src="${user.avatar}" style="width:40px;height:40px;border-radius:50%;border:1px solid var(--ink-10);" alt="">` : '<div style="width:40px;height:40px;border-radius:50%;background:rgba(var(--accent-rgb),0.3);display:flex;align-items:center;justify-content:center;font-size:18px;">U</div>'}
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${user.name || 'User'}</div>
-          <div style="font-size:12px;color:var(--text-muted);">@${user.login || 'unknown'} &middot; <span style="color:${user.tier === 'poweruser' ? '#e0a0ff' : user.tier === 'pro' ? 'var(--status-ok)' : user.tier === 'team' ? 'var(--status-info)' : 'var(--text-muted)'};text-transform:uppercase;font-size:10px;letter-spacing:0.5px;">${user.tier || 'free'}</span></div>
-        </div>
-        <button id="settings-logout-btn" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--status-danger);font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap;">Logout</button>
-      </div>
-    </div>
+    ${accountCardHtml({ localMode: isLocalMode(), user })}
 
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(var(--ink-rgb),0.06);">
       <div>
@@ -465,8 +458,9 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
   const escHandler = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escHandler); } };
   document.addEventListener('keydown', escHandler);
 
-  // Logout
-  document.getElementById('settings-logout-btn').addEventListener('click', async () => {
+  // Logout (hosted only: the local-mode account card has no button)
+  const logoutBtn = document.getElementById('settings-logout-btn');
+  if (logoutBtn) logoutBtn.addEventListener('click', async () => {
     try { await fetch('/auth/logout', { method: 'POST', credentials: 'include' }); } catch(e) {}
     window.location.href = '/login';
   });

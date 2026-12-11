@@ -448,13 +448,35 @@ body.minimap-hidden #controls {
   transform: scale(0.95);
 }
 
+/* Bottom-left control column, from the corner up: #mobile-nav-btn (narrow
+   widths only), #settings-btn, #tutorial-btn, then #tutorial-menu. Each one's
+   offset is derived from the sizes below so the column cannot overlap; the
+   nav button's slot is zero wherever the button is not displayed. */
+body {
+  --corner-inset: 24px;
+  --corner-gap: 12px;
+  --corner-btn-size: 44px;
+  --corner-nav-size: 48px;
+  --corner-nav-slot: 0px;
+}
+@media (max-width: 768px) {
+  body {
+    --corner-nav-slot: calc(var(--corner-nav-size) + var(--corner-gap));
+  }
+  /* Mirrors the rules that hide #mobile-nav-btn. */
+  body.pane-expanded,
+  body.view-list {
+    --corner-nav-slot: 0px;
+  }
+}
+
 /* Settings button - bottom left */
 #settings-btn {
   position: fixed;
-  bottom: calc(24px + var(--safe-bottom));
+  bottom: calc(var(--corner-inset) + var(--safe-bottom) + var(--corner-nav-slot));
   left: calc(16px + var(--safe-left));
-  width: 44px;
-  height: 44px;
+  width: var(--corner-btn-size);
+  height: var(--corner-btn-size);
   border-radius: 12px;
   border: 1px solid rgba(var(--accent-rgb), 0.3);
   background: rgba(var(--surface-1), 0.9);
@@ -1320,13 +1342,14 @@ body.hide-pane-new-tab .pane-new-tab {
   display: none;
 }
 @media (max-width: 768px) {
+  /* Corner of the bottom-left column; see the note above #settings-btn. */
   #mobile-nav-btn {
     display: flex;
     position: fixed;
-    bottom: calc(24px + var(--safe-bottom));
+    bottom: calc(var(--corner-inset) + var(--safe-bottom));
     left: calc(16px + var(--safe-left));
-    width: 48px;
-    height: 48px;
+    width: var(--corner-nav-size);
+    height: var(--corner-nav-size);
     border-radius: 50%;
     border: 1px solid rgba(var(--accent-rgb), 0.4);
     background: rgba(var(--surface-1), 0.92);
@@ -5890,12 +5913,14 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   background: var(--ink-08);
 }
 
+/* Above Settings in the bottom-left column; see the note above #settings-btn. */
 #tutorial-btn {
   position: fixed;
-  bottom: calc(80px + var(--safe-bottom));
+  bottom: calc(var(--corner-inset) + var(--safe-bottom) + var(--corner-nav-slot)
+    + var(--corner-btn-size) + var(--corner-gap));
   left: calc(16px + var(--safe-left));
-  width: 44px;
-  height: 44px;
+  width: var(--corner-btn-size);
+  height: var(--corner-btn-size);
   border-radius: 12px;
   border: 1px solid rgba(var(--accent-rgb), 0.3);
   background: rgba(var(--surface-1), 0.9);
@@ -5965,19 +5990,14 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
     max-height: calc(100vh - 80px);
     overflow-y: auto;
   }
-  #tutorial-btn {
-    bottom: 72px;
-    left: 12px;
-    width: 38px;
-    height: 38px;
-    font-size: 17px;
-  }
 }
 
 /* ─── Tutorial dropdown menu ─── */
+/* Opens above #tutorial-btn, the top of the bottom-left column. */
 .tutorial-menu {
   position: fixed;
-  bottom: 132px;
+  bottom: calc(var(--corner-inset) + var(--safe-bottom) + var(--corner-nav-slot)
+    + 2 * var(--corner-btn-size) + var(--corner-gap) + 8px);
   left: 16px;
   background: rgba(var(--surface-2), 0.95);
   border: 1px solid rgba(var(--accent-rgb), 0.2);
@@ -6091,8 +6111,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
 
 @media (max-width: 600px) {
   .tutorial-menu {
-    bottom: 120px;
-    left: 12px;
     min-width: 180px;
   }
 }

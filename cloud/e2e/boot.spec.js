@@ -60,8 +60,12 @@ test('the safe-area inset resolves in the fixed controls', async ({ page }) => {
   expect(await btn.evaluate(el => getComputedStyle(el).top)).toBe('16px');
   expect(await btn.evaluate(el => getComputedStyle(el).right)).toBe('16px');
 
+  // On a phone the pane-nav button holds the bottom-left corner and Settings
+  // stacks above it (48px button + 12px gap).
+  const nav = page.locator('#mobile-nav-btn');
+  expect(await nav.evaluate(el => getComputedStyle(el).bottom)).toBe('24px');
   const settings = page.locator('#settings-btn');
-  expect(await settings.evaluate(el => getComputedStyle(el).bottom)).toBe('24px');
+  expect(await settings.evaluate(el => getComputedStyle(el).bottom)).toBe('84px');
 });
 
 test('the fit-all-panes control is present and labelled', async ({ page }) => {

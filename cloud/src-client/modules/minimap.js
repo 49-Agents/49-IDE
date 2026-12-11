@@ -1,6 +1,8 @@
 // ─── Minimap ──────────────────────────────────────────────────────────────
 // Canvas minimap rendering, navigation, and visibility management.
 
+import { minimapSignature } from './minimap-signature.js';
+
 let _ctx = null; // injected dependencies
 
 export function initMinimap(ctx) { _ctx = ctx; }
@@ -8,11 +10,35 @@ export function initMinimap(ctx) { _ctx = ctx; }
 /**
  * Canvas2D cannot resolve CSS custom properties, so token-based colours have to
  * be read off the document and substituted before they reach fillStyle.
- * Re-read per draw so a theme switch is picked up immediately.
+ *
+ * The tokens the minimap reads are only defined by :root rules keyed on the
+ * <html> data-theme attribute, so values are cached and the cache is dropped
+ * whenever any <html> attribute changes (data-theme, class, or an inline style
+ * that could set a custom property). themeGen feeds the redraw signature so a
+ * theme switch also forces a redraw.
  */
+let themeCache = new Map();
+let themeGen = 0;
+let themeObserver = null;
+
+function watchTheme() {
+  if (themeObserver || typeof MutationObserver !== 'function') return;
+  themeObserver = new MutationObserver(() => {
+    themeCache = new Map();
+    themeGen++;
+  });
+  themeObserver.observe(document.documentElement, { attributes: true });
+}
+
 function themeVar(name, fallback) {
-  return getComputedStyle(document.documentElement)
-    .getPropertyValue(name).trim() || fallback;
+  const cached = themeCache.get(name);
+  if (cached !== undefined) return cached;
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(name).trim();
+  // An empty read (stylesheet not applied yet) is not cached, so the real
+  // value is picked up as soon as it exists.
+  if (value) themeCache.set(name, value);
+  return value || fallback;
 }
 const themeInk = (a) => `rgba(${themeVar('--ink-rgb', '255, 255, 255')}, ${a})`;
 const themeSink = (a) => `rgba(${themeVar('--sink-rgb', '0, 0, 0')}, ${a})`;
@@ -24,6 +50,8 @@ let minimapVisible = false;
 let minimapRafId = null;
 let minimapEls = null;
 let minimapTimerId = null;
+// Signature of the last frame actually drawn; null forces the next draw.
+let lastDrawnSig = null;
 
 export function setMinimapEnabled(val) { minimapEnabled = val; }
 export function getMinimapEnabled() { return minimapEnabled; }
@@ -52,6 +80,11 @@ function createMinimap() {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   });
+
+  // A browser may drop the canvas bitmap (GPU reset, long-backgrounded tab)
+  // and hand back a blank one; redraw then even if nothing else changed.
+  cvs.addEventListener('contextrestored', () => { lastDrawnSig = null; });
+  watchTheme();
 
   return { wrap, cvs, ctx };
 }
@@ -117,10 +150,28 @@ export function renderMinimap() {
     wrap.style.display = 'block';
     minimapVisible = true;
     document.body.classList.remove('minimap-hidden');
+    lastDrawnSig = null;
   }
 
   const bounds = getCanvasBounds();
   if (!bounds) return;
+
+  const focusedEl = document.querySelector('.pane.focused');
+  const focusedId = focusedEl ? focusedEl.dataset.paneId : null;
+  const moveModeActive = _ctx.getMoveModeActive();
+  const moveModePaneId = _ctx.getMoveModePaneId();
+
+  // Skip the frame when nothing drawn below has changed since the last draw.
+  const sig = minimapSignature({
+    canvasW: cvs.width, canvasH: cvs.height,
+    panes: state.panes,
+    focusedId, moveModeActive, moveModePaneId,
+    panX: state.panX, panY: state.panY, zoom: state.zoom,
+    viewportW: window.innerWidth, viewportH: window.innerHeight,
+    themeKey: themeGen,
+  });
+  if (sig === lastDrawnSig) return;
+  lastDrawnSig = sig;
 
   const padding = 40;
   const bw = bounds.maxX - bounds.minX + padding * 2;
@@ -151,11 +202,6 @@ export function renderMinimap() {
     iframe: 'rgba(171, 130, 255, 0.9)', beads: 'rgba(233, 170, 255, 0.9)',
     folder: 'rgba(139, 195, 74, 0.9)',
   };
-
-  const focusedEl = document.querySelector('.pane.focused');
-  const focusedId = focusedEl ? focusedEl.dataset.paneId : null;
-  const moveModeActive = _ctx.getMoveModeActive();
-  const moveModePaneId = _ctx.getMoveModePaneId();
 
   for (const p of state.panes) {
     const rx = toMiniX(p.x);
@@ -212,6 +258,7 @@ export function hideMinimap() {
     minimapEls.wrap.style.display = 'none';
     minimapVisible = false;
   }
+  lastDrawnSig = null;
   document.body.classList.add('minimap-hidden');
 }
 

@@ -252,6 +252,12 @@ html, body {
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
+/* Pane headers leave 2-4px around their controls and the pane clips its
+   overflow, so an outset ring is cut off at the pane edge. */
+.pane-header :is(button, input) {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
 /* Settings switches: the checkbox is zero-size and transparent, so the ring
    moves to the visible track that follows it. */
 #settings-modal label > input[type="checkbox"]:focus-visible {

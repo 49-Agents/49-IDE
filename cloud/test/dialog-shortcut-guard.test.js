@@ -37,11 +37,14 @@ test('shortcuts.js asks the dialog helper whether a dialog is open', () => {
 
 test('the chord keydown handler stands aside before touching Tab state', () => {
   const body = handler('keydown', 0);
-  const guard = body.indexOf('if (isDialogOpen()) return;');
+  const guard = body.indexOf('if (isDialogOpen()) {');
   assert.ok(guard >= 0, 'missing dialog guard');
-  for (const later of ['getMoveModeActive()', 'setTabHeld(true)', 'e.preventDefault()']) {
+  const exit = body.indexOf('return;', guard);
+  // Inside the guard only a stale move mode is cancelled; nothing else runs.
+  assert.match(body.slice(guard, exit), /exitMoveMode\(false\)/);
+  for (const later of ['setTabHeld(true)', 'e.preventDefault()', 'moveModeNavigate']) {
     const at = body.indexOf(later);
-    assert.ok(at > guard, `${later} runs before the dialog guard`);
+    assert.ok(at > exit, `${later} runs before the dialog guard returns`);
   }
 });
 
@@ -63,8 +66,8 @@ test('Escape with a dialog open does not clear selection or mention mode', () =>
 });
 
 test('pane-acting handlers do not reach panes behind an open dialog', () => {
-  // Ctrl+Shift+@ mention, Ctrl/Cmd+S/W, typing auto-refocus
-  for (const [n, action] of [[2, 'enterMentionMode'], [4, 'deletePane'], [5, 'focusPane']]) {
+  // Ctrl+Shift+@ mention, Ctrl/Cmd +/-/0 zoom, Ctrl/Cmd+S/W, typing auto-refocus
+  for (const [n, action] of [[2, 'enterMentionMode'], [3, 'applyPaneZoom'], [4, 'deletePane'], [5, 'focusPane']]) {
     const body = handler('keydown', n);
     const guard = body.indexOf('if (isDialogOpen()) return;');
     assert.ok(guard >= 0, `keydown handler #${n} has no dialog guard`);

@@ -22,7 +22,8 @@ the CLA by commenting on the PR. This is a one-time requirement.
 
 1. **Fork the repository** and create your branch from `main`.
 2. **Make your changes** with clear, descriptive commits.
-3. **Test your changes** thoroughly before submitting.
+3. **Test your changes** thoroughly before submitting (see
+   [Running tests](#running-tests)).
 4. **Open a pull request** with a clear description of what your changes do.
 
 ## Development Setup
@@ -98,6 +99,24 @@ its terminals on its own tmux server (`tmux -L localhost-2418`).
 For UI work without real terminals, `./49ctl dev 2418` starts only a cloud
 server (state in `.49agents/dev-2418/`, stop with `./49ctl dev-stop 2418`);
 open `http://localhost:2418/?dev=true` for a panel of placeholder panes.
+
+### Running tests
+
+```bash
+(cd cloud && npm test)
+(cd agent && npm test)
+(cd desktop && npm test)    # control panel logic, no install needed
+```
+
+The Playwright suite in `cloud/e2e/` drives the client on two emulated
+phones. It starts its own server on port 1099 (set `E2E_PORT` to change it)
+with its own database, and takes several minutes:
+
+```bash
+cd cloud
+npx playwright install chromium    # once
+npm run test:e2e
+```
 
 ## Code Guidelines
 

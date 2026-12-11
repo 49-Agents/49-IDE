@@ -246,6 +246,20 @@ html, body {
   outline-style: solid;
 }
 
+/* Settings switches: the checkbox is zero-size and transparent, so the ring
+   moves to the visible track that follows it. */
+#settings-modal label > input[type="checkbox"]:focus-visible {
+  outline-style: none;
+}
+#settings-modal label > input[type="checkbox"] + span {
+  outline-width: var(--focus-ring-width);
+  outline-color: var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+#settings-modal label > input[type="checkbox"]:focus-visible + span {
+  outline-style: solid;
+}
+
 /* These text fields are built in JS with an inline outline:none, which only
    !important can outrank from here. */
 :is(#settings-theme-search, #settings-font-search, .hud-device-name-input,

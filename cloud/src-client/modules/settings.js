@@ -12,6 +12,7 @@ import { setSoundEnabled as _setSoundEnabled } from './sounds.js';
 import { resolveTerminalTheme } from './terminal-theme.js';
 import { isLocalMode } from './agent-ui.js';
 import { accountCardHtml } from './account-card.js';
+import { openDialog } from './dialog.js';
 
 let _ctx = null;
 
@@ -271,8 +272,8 @@ export function showSettingsModal() {
 
   dialog.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-      <h3 style="margin:0;font-size:16px;font-weight:400;color:var(--text-secondary);">Settings</h3>
-      <button id="settings-close-btn" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;">&times;</button>
+      <h3 id="settings-title" style="margin:0;font-size:16px;font-weight:400;color:var(--text-secondary);">Settings</h3>
+      <button id="settings-close-btn" aria-label="Close settings" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;">&times;</button>
     </div>
 
     ${accountCardHtml({ localMode: isLocalMode(), user })}
@@ -458,14 +459,11 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
 
-  // Close handlers
-  const close = () => overlay.remove();
+  // Close handlers. Escape is handled by the dialog helper, which also lets
+  // an open dropdown inside the dialog take Escape first.
+  const { close } = openDialog(overlay, { dialogEl: dialog, labelledBy: 'settings-title' });
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   document.getElementById('settings-close-btn').addEventListener('click', close);
-
-  // Escape key
-  const escHandler = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escHandler); } };
-  document.addEventListener('keydown', escHandler);
 
   // Logout (hosted only: the local-mode account card has no button)
   const logoutBtn = document.getElementById('settings-logout-btn');

@@ -86,7 +86,7 @@ async function findParentsWithClaudeChild(panePids) {
   };
   const childPids = parsePidList(await run('pgrep', ['-P', panePids.join(',')]));
   if (childPids.length === 0) return new Set();
-  const psOut = await run('ps', ['-o', 'pid=,ppid=,args=', '-p', childPids.join(',')]);
+  const psOut = await run('ps', ['-ww', '-o', 'pid=,ppid=,args=', '-p', childPids.join(',')]);
   return parentsWithClaudeChild(panePids, parsePsRows(psOut));
 }
 

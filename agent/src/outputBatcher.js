@@ -9,8 +9,9 @@
  * delivery per window (plus the leading one), while a lone keystroke echo is
  * not held back.
  *
- * `deliver(id, buffer)` is called with the chunk or the concatenated batch.
- * Timers are injectable for tests.
+ * `deliver(id, buffer)` is called with the chunk or the concatenated batch;
+ * it returns false when the data could not be sent (the terminal is gone),
+ * in which case the window is not re-opened. Timers are injectable for tests.
  */
 export function createOutputBatcher({
   windowMs = 10,
@@ -27,16 +28,15 @@ export function createOutputBatcher({
       const chunks = pending.get(id);
       pending.delete(id);
       if (!chunks || chunks.length === 0) return;
-      deliver(id, Buffer.concat(chunks));
-      openWindow(id);
+      if (deliver(id, Buffer.concat(chunks)) !== false) openWindow(id);
     }, windowMs));
   }
 
   return {
     push(id, chunk) {
       if (!timers.has(id)) {
-        deliver(id, chunk);
-        openWindow(id);
+        // Open the window even if a listener throws, so batching keeps working
+        try { deliver(id, chunk); } finally { openWindow(id); }
         return;
       }
       let chunks = pending.get(id);
@@ -46,8 +46,7 @@ export function createOutputBatcher({
 
     /** Deliver whatever is held for `id` now and close its window. */
     flush(id) {
-      const timer = timers.get(id);
-      if (timer) { clearTimer(timer); timers.delete(id); }
+      if (timers.has(id)) { clearTimer(timers.get(id)); timers.delete(id); }
       const chunks = pending.get(id);
       pending.delete(id);
       if (!chunks || chunks.length === 0) return;

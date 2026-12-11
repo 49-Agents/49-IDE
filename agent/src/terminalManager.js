@@ -34,7 +34,9 @@ const outputBatcher = createOutputBatcher({
   windowMs: 10,
   deliver(terminalId, data) {
     const c = activeTerminals.get(terminalId);
-    if (c) c.emitter.emit('output', data.toString('base64'));
+    if (!c) return false;
+    c.emitter.emit('output', data.toString('base64'));
+    return true;
   },
 });
 

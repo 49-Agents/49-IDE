@@ -141,16 +141,49 @@ test('delivery that drops the data (terminal gone) still lets the window close',
   let live = true;
   const sent = [];
   const batcher = createOutputBatcher({
-    deliver: (id, buf) => { if (live) sent.push(buf.toString()); },
+    deliver: (id, buf) => { if (!live) return false; sent.push(buf.toString()); return true; },
     setTimer: clock.setTimer,
     clearTimer: clock.clearTimer,
   });
   batcher.push('t1', b('a'));
   batcher.push('t1', b('b'));
   live = false;
-  clock.advance(100);
+  clock.advance(10);
   assert.deepEqual(sent, ['a']);
+  // Nothing was sent, so the window is not re-opened
   assert.equal(clock.pending, 0);
+  assert.equal(batcher.openWindows, 0);
+});
+
+test('a listener that throws on the leading chunk still opens the window', () => {
+  const clock = fakeClock();
+  const sent = [];
+  let fail = true;
+  const batcher = createOutputBatcher({
+    deliver: (id, buf) => { if (fail) { fail = false; throw new Error('boom'); } sent.push(buf.toString()); },
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  });
+  assert.throws(() => batcher.push('t1', b('a')), /boom/);
+  assert.equal(batcher.openWindows, 1);
+  batcher.push('t1', b('b'));
+  batcher.push('t1', b('c'));
+  clock.advance(30);
+  assert.deepEqual(sent, ['bc']);
+  assert.equal(clock.pending, 0);
+});
+
+test('a timer handle of 0 is still cleared by flush', () => {
+  let next = 0;
+  const live = new Set();
+  const batcher = createOutputBatcher({
+    deliver: () => {},
+    setTimer: () => { const id = next++; live.add(id); return id; },
+    clearTimer: (id) => live.delete(id),
+  });
+  batcher.push('t1', b('a'));
+  batcher.flush('t1');
+  assert.equal(live.size, 0);
   assert.equal(batcher.openWindows, 0);
 });
 

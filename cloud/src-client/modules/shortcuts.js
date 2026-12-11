@@ -29,7 +29,12 @@ export function setupKeyboardShortcuts() {
   document.addEventListener('keydown', (e) => {
     // A modal dialog owns the keyboard: Tab moves focus inside it and Escape
     // closes it (dialog.js). No chords, no move mode, no preventDefault here.
-    if (isDialogOpen()) return;
+    if (isDialogOpen()) {
+      // A dialog opened by mouse while move mode was on: keys can no longer
+      // reach move mode to end it, so cancel it rather than leave it behind.
+      if (_ctx.getMoveModeActive()) _ctx.exitMoveMode(false);
+      return;
+    }
 
     const state = _ctx.getState();
 
@@ -397,6 +402,8 @@ export function setupKeyboardShortcuts() {
     const isMinus = e.key === '-';
     const isReset = e.key === '0';
     if (!isPlus && !isMinus && !isReset) return;
+    // Would zoom a pane hidden behind the dialog; leave the key to the browser
+    if (isDialogOpen()) return;
 
     e.preventDefault();
     const state = _ctx.getState();

@@ -61,12 +61,15 @@ function tabbables(root) {
  * labelledBy    id of the element that names the dialog.
  * initialFocus  element to focus on open; otherwise the first tabbable one,
  *               otherwise the dialog itself.
+ * returnFocus   optional () => element, asked on close when the element that
+ *               opened the dialog has since left the page (a re-rendered
+ *               trigger), so focus can go to its replacement.
  * onClose       called exactly once, however the dialog goes away: Escape,
  *               close(), or something else removing the overlay.
  *
  * Call after the overlay is in the document.
  */
-export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initialFocus, onClose } = {}) {
+export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initialFocus, returnFocus, onClose } = {}) {
   const doc = overlayEl.ownerDocument;
   const win = doc.defaultView;
   const returnTo = doc.activeElement;
@@ -139,12 +142,13 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
     const i = _open.indexOf(entry);
     if (i >= 0) _open.splice(i, 1);
     if (overlayEl.isConnected) overlayEl.remove();
-    // Only hand focus back if nothing else has claimed it since, and the
-    // element that opened the dialog is still there to receive it.
+    // Only hand focus back if nothing else has claimed it since.
     const a = doc.activeElement;
     const focusLost = !a || a === doc.body || overlayEl.contains(a);
-    if (focusLost && returnTo && returnTo !== doc.body && returnTo.isConnected && typeof returnTo.focus === 'function') {
-      returnTo.focus();
+    if (focusLost) {
+      let target = returnTo && returnTo !== doc.body && returnTo.isConnected ? returnTo : null;
+      if (!target && returnFocus) target = returnFocus();
+      if (target && typeof target.focus === 'function') target.focus();
     }
     if (onClose) onClose();
   }

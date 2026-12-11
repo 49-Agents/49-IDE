@@ -70,15 +70,25 @@ test('hosted mode keeps the Logout button', () => {
   assert.match(accountCardHtml({ localMode: false, user: {} }), /id="settings-logout-btn"/);
 });
 
+// The identity local mode provisions by itself: a name, a tier, no login.
+const LOCAL_USERS = [{}, { name: 'Local User', login: null, tier: 'pro' }];
+
 test('local mode shows no account identity, tier or Logout', () => {
-  for (const [user] of HOSTED_BEFORE) {
+  for (const user of LOCAL_USERS) {
     const html = accountCardHtml({ localMode: true, user });
     assert.doesNotMatch(html, /settings-logout-btn|Logout/);
-    assert.doesNotMatch(html, /@unknown|@ada|<img/);
+    assert.doesNotMatch(html, /@unknown|Local User|<img/);
     assert.doesNotMatch(html, />U</);
     assert.doesNotMatch(html, /\bpro\b|poweruser|team|free/i);
     assert.match(html, /Self-hosted/);
     assert.match(html, /No account or sign-in\./);
+  }
+});
+
+test('a local instance linked to a cloud account keeps its account card', () => {
+  for (const [user, expected] of HOSTED_BEFORE) {
+    if (!user.login) continue;
+    assert.equal(accountCardHtml({ localMode: true, user }), expected);
   }
 });
 

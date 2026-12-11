@@ -53,7 +53,11 @@ let minimapTimerId = null;
 // Signature of the last frame actually drawn; null forces the next draw.
 let lastDrawnSig = null;
 
-export function setMinimapEnabled(val) { minimapEnabled = val; }
+export function setMinimapEnabled(val) {
+  minimapEnabled = val;
+  // The loop stops itself while disabled; bring it back on re-enable.
+  if (val && _ctx) startMinimapLoop();
+}
 export function getMinimapEnabled() { return minimapEnabled; }
 
 function createMinimap() {
@@ -265,11 +269,18 @@ export function hideMinimap() {
 export function startMinimapLoop() {
   if (minimapRafId || minimapTimerId) return;
   function tick() {
+    minimapRafId = null;
     renderMinimap();
+    // Disabled: nothing can show it until setMinimapEnabled(true), which
+    // restarts the loop, so stop waking up at all.
+    if (!minimapEnabled) return;
     if (minimapVisible) {
       minimapRafId = requestAnimationFrame(tick);
     } else {
+      // Enabled but hidden because the canvas has no panes: poll slowly so
+      // it appears when one is added.
       minimapTimerId = setTimeout(() => {
+        minimapTimerId = null;
         minimapRafId = requestAnimationFrame(tick);
       }, 200);
     }

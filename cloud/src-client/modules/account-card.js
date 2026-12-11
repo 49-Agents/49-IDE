@@ -10,7 +10,10 @@
 // it is spliced into the modal's template literal.
 
 export function accountCardHtml({ localMode, user = {} } = {}) {
-  if (localMode) {
+  // A self-hosted instance linked to a cloud account (/auth/cloud-login) does
+  // have a real identity, so it keeps the account card; only the automatic
+  // local user, which has no login, is replaced.
+  if (localMode && !user.login) {
     return `<div style="background:var(--ink-03);border:1px solid var(--ink-06);border-radius:8px;padding:14px;margin-bottom:16px;">
       <div style="font-size:14px;font-weight:400;">Self-hosted</div>
       <div style="font-size:12px;color:var(--text-muted);line-height:1.4;margin-top:2px;">Running in local mode on this server. No account or sign-in.</div>

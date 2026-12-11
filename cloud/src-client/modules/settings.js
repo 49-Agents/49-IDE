@@ -9,6 +9,7 @@
 import { APP_VERSION, TERMINAL_FONTS, CANVAS_BACKGROUNDS, APP_THEMES } from './constants.js';
 import { getTerminalFontFamily } from './utils.js';
 import { setSoundEnabled as _setSoundEnabled } from './sounds.js';
+import { openDialog } from './dialog.js';
 
 let _ctx = null;
 
@@ -260,8 +261,8 @@ export function showSettingsModal() {
 
   dialog.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-      <h3 style="margin:0;font-size:16px;font-weight:400;color:var(--text-secondary);">Settings</h3>
-      <button id="settings-close-btn" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;">&times;</button>
+      <h3 id="settings-title" style="margin:0;font-size:16px;font-weight:400;color:var(--text-secondary);">Settings</h3>
+      <button id="settings-close-btn" aria-label="Close settings" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;">&times;</button>
     </div>
 
     <div style="background:var(--ink-03);border:1px solid var(--ink-06);border-radius:8px;padding:14px;margin-bottom:16px;">
@@ -456,14 +457,11 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
   overlay.appendChild(dialog);
   document.body.appendChild(overlay);
 
-  // Close handlers
-  const close = () => overlay.remove();
+  // Close handlers. Escape is handled by the dialog helper, which also lets
+  // an open dropdown inside the dialog take Escape first.
+  const { close } = openDialog(overlay, { dialogEl: dialog, labelledBy: 'settings-title' });
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   document.getElementById('settings-close-btn').addEventListener('click', close);
-
-  // Escape key
-  const escHandler = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escHandler); } };
-  document.addEventListener('keydown', escHandler);
 
   // Logout
   document.getElementById('settings-logout-btn').addEventListener('click', async () => {

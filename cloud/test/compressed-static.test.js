@@ -68,6 +68,8 @@ test('pickEncoding prefers brotli regardless of header order and honours q', () 
   assert.equal(pickEncoding('gzip;q=1, br;q=0.5'), 'gzip');
   assert.equal(pickEncoding('*'), 'br');
   assert.equal(pickEncoding('*, br;q=0'), 'gzip');
+  assert.equal(pickEncoding('*, br ;q=0'), 'gzip');
+  assert.equal(pickEncoding('gzip ; q=0.5, br ; q=0'), 'gzip');
   assert.equal(pickEncoding('identity'), null);
   assert.equal(pickEncoding('deflate'), null);
   assert.equal(pickEncoding(''), null);
@@ -160,6 +162,11 @@ test('range requests get the plain bytes', async () => {
   assert.equal(res.status, 206);
   assert.equal(res.headers['content-encoding'], undefined);
   assert.equal(res.body.toString(), js.slice(0, 10));
+});
+
+test('If-Match preconditions are left to express.static', async () => {
+  const res = await get('/app.min.js', { 'accept-encoding': CHROME, 'if-match': '"stale"' });
+  assert.equal(res.status, 412);
 });
 
 test('HEAD sends the compressed headers and no body', async () => {

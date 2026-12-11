@@ -53,7 +53,8 @@ export function pickEncoding(header) {
   if (!header) return null;
   const q = {};
   for (const part of String(header).split(',')) {
-    const [name, ...params] = part.trim().toLowerCase().split(';');
+    const [rawName, ...params] = part.toLowerCase().split(';');
+    const name = rawName.trim();
     if (!name) continue;
     let quality = 1;
     for (const p of params) {
@@ -76,6 +77,8 @@ let cachedBytes = 0;
 
 function remember(key, entry) {
   const old = cache.get(key);
+  // Two versions compressing at once during a deploy: keep the newer one.
+  if (old && old.mtimeMs > entry.mtimeMs) return;
   if (old) {
     cachedBytes -= old.body.length;
     cache.delete(key);
@@ -103,7 +106,12 @@ async function compressed(path, st, encoding) {
   let job = pending.get(inflightKey);
   if (!job) {
     job = readFile(path)
-      .then((raw) => encoders[encoding](raw))
+      .then((raw) => {
+        // Rewritten between stat and read (a rebuild in progress): do not
+        // label these bytes with the old validators.
+        if (raw.length !== st.size) throw new Error('file changed while reading');
+        return encoders[encoding](raw);
+      })
       .then((body) => {
         remember(key, { size: st.size, mtimeMs: st.mtimeMs, body });
         return body;
@@ -127,8 +135,9 @@ export async function sendCompressed(req, res, absPath) {
   // The body depends on Accept-Encoding even when this response is identity.
   res.vary('Accept-Encoding');
 
-  // Ranges address bytes of the plain file; leave them to express.static.
-  if (req.headers.range) return false;
+  // Ranges address bytes of the plain file, and If-Match/If-Unmodified-Since
+  // need send's 412 handling; leave both to express.static.
+  if (req.headers.range || req.headers['if-match'] || req.headers['if-unmodified-since']) return false;
   const encoding = pickEncoding(req.headers['accept-encoding']);
   if (!encoding) return false;
 

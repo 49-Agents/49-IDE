@@ -40,6 +40,7 @@
   --keyboard-inset: 0px;
 }
 
+/* standalone.css copies a subset of these tokens; keep its values in sync. */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;

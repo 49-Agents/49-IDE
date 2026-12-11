@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { accountCardHtml } from '../src-client/modules/account-card.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
 
 /**
  * The settings modal opens with an account card. On the hosted relay that is
@@ -80,4 +85,10 @@ test('local mode shows no account identity, tier or Logout', () => {
 test('local mode keeps the card container, so the modal rhythm is unchanged', () => {
   const container = accountCardHtml({ localMode: false, user: {} }).split('\n')[0];
   assert.equal(accountCardHtml({ localMode: true, user: {} }).split('\n')[0], container);
+});
+
+test('settings.js asks the mode and tolerates a card with no Logout button', () => {
+  const src = readFileSync(join(here, '..', 'src-client', 'modules', 'settings.js'), 'utf-8');
+  assert.match(src, /accountCardHtml\(\{ localMode: isLocalMode\(\), user \}\)/);
+  assert.doesNotMatch(src, /getElementById\(.settings-logout-btn.\)\.addEventListener/);
 });

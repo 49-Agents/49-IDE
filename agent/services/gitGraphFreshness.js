@@ -101,7 +101,9 @@ function statKey(path) {
  * background, which could otherwise collide with the user's own git commands.
  */
 export async function repoFingerprint(repoPath) {
-  const opts = { cwd: repoPath, encoding: 'utf-8', timeout: 15000 };
+  // A repository with thousands of tags or untracked files can print more than
+  // exec's 1 MB default; that would only cost the saving, but there is no need.
+  const opts = { cwd: repoPath, encoding: 'utf-8', timeout: 15000, maxBuffer: 32 * 1024 * 1024 };
   try {
     validateWorkingDirectory(resolve(repoPath));
     const [status, tips, commonDir] = await Promise.all([

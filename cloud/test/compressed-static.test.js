@@ -81,7 +81,7 @@ test('brotli for a browser, with Vary and a correct body', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.headers['content-encoding'], 'br');
   assert.match(res.headers.vary, /Accept-Encoding/i);
-  assert.match(res.headers['content-type'], /^application\/javascript/);
+  assert.equal(res.headers['content-type'], 'application/javascript; charset=UTF-8');
   assert.equal(res.headers['cache-control'], 'public, max-age=0');
   assert.equal(Number(res.headers['content-length']), res.body.length);
   assert.ok(res.body.length < js.length / 4);

@@ -18,6 +18,7 @@ import { readFile, stat } from 'fs/promises';
 import { extname, resolve, sep } from 'path';
 import { promisify } from 'util';
 import zlib from 'zlib';
+import express from 'express';
 
 const COMPRESSIBLE = new Set(['.js', '.mjs', '.css', '.html', '.json', '.svg', '.txt', '.map']);
 
@@ -27,6 +28,9 @@ export const MIN_BYTES = 1024;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 // Every asset in public/ compressed both ways is well under 1 MB.
 const MAX_CACHE_BYTES = 16 * 1024 * 1024;
+
+// send's own mime table, so Content-Type matches express.static byte for byte.
+const mime = express.static.mime;
 
 const brotli = promisify(zlib.brotliCompress);
 const gzip = promisify(zlib.gzip);
@@ -169,7 +173,9 @@ export async function sendCompressed(req, res, absPath) {
     return false;
   }
 
-  res.type(ext);
+  const type = mime.lookup(absPath);
+  const charset = mime.charsets.lookup(type);
+  res.setHeader('Content-Type', charset ? `${type}; charset=${charset}` : type);
   res.setHeader('Content-Encoding', encoding);
   res.setHeader('Content-Length', body.length);
   if (req.method === 'HEAD') res.end();

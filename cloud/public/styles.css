@@ -218,7 +218,7 @@ html, body {
 .tc-scrollbar,
 .tc-scrollbar * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(218, 150, 110, 0.45) transparent;
+  scrollbar-color: var(--scroll-thumb) transparent;
 }
 .tc-scrollbar::-webkit-scrollbar,
 .tc-scrollbar *::-webkit-scrollbar {
@@ -231,12 +231,12 @@ html, body {
 }
 .tc-scrollbar::-webkit-scrollbar-thumb,
 .tc-scrollbar *::-webkit-scrollbar-thumb {
-  background: rgba(218, 150, 110, 0.45);
+  background: var(--scroll-thumb);
   border-radius: 2px;
 }
 .tc-scrollbar::-webkit-scrollbar-thumb:hover,
 .tc-scrollbar *::-webkit-scrollbar-thumb:hover {
-  background: rgba(218, 150, 110, 0.65);
+  background: var(--scroll-thumb-hover);
 }
 
 #canvas-container {

@@ -1345,9 +1345,7 @@ export async function deletePane(paneId) {
         }
       }
       // Stop auto-refresh and label update
-      if (editorInfo?.refreshInterval) {
-        clearInterval(editorInfo.refreshInterval);
-      }
+      editorInfo?.refreshPoll?.stop();
       if (editorInfo?.labelInterval) {
         clearInterval(editorInfo.labelInterval);
       }

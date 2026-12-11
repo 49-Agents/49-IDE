@@ -475,7 +475,7 @@ export function renderHud() {
           if (editorInfo) {
             if (editorInfo.monacoEditor) editorInfo.monacoEditor.dispose();
             if (editorInfo.resizeObserver) editorInfo.resizeObserver.disconnect();
-            if (editorInfo.refreshInterval) clearInterval(editorInfo.refreshInterval);
+            editorInfo.refreshPoll?.stop();
             if (editorInfo.labelInterval) clearInterval(editorInfo.labelInterval);
             _ctx.fileEditors.delete(pane.id);
           }

@@ -4,6 +4,7 @@ import { tmuxService } from '../services/tmux.js';
 import { filePaneService } from '../services/filePanes.js';
 import { noteService } from '../services/notes.js';
 import { gitGraphService } from '../services/gitGraph.js';
+import { createGraphDataCache, graphDataResponse } from '../services/gitGraphFreshness.js';
 import { iframeService } from '../services/iframes.js';
 import { beadsService } from '../services/beads.js';
 import { conversationsService } from '../services/conversations.js';
@@ -18,6 +19,8 @@ import { promisify } from 'util';
 import { readdirSync, statSync, readFileSync, writeFileSync, existsSync, unlinkSync, renameSync, rmdirSync, mkdirSync } from 'fs';
 
 const execAsync = promisify(exec);
+// Shared by every git graph pane, so two panes on one repository share an entry.
+const gitGraphDataCache = createGraphDataCache({ fetchGraphData: gitGraphService.fetchGraphData });
 import { join, basename, resolve } from 'path';
 import { homedir, tmpdir } from 'os';
 import { randomBytes } from 'crypto';
@@ -696,8 +699,8 @@ export function createMessageRouter(sendToRelay, options = {}) {
         if (!gitGraph) return respond(404, { error: 'Git graph pane not found' });
         const maxCommits = parseInt(query.maxCommits) || 50;
         const ascii = query.mode === 'ascii';
-        const data = await gitGraphService.fetchGraphData(gitGraph.repoPath, maxCommits, { ascii });
-        return respond(200, data);
+        const data = await gitGraphDataCache.get(gitGraph.repoPath, maxCommits, { ascii });
+        return respond(200, graphDataResponse(data, query.since));
       }
 
       const gitGraphPushMatch = path.match(/^\/api\/git-graphs\/([^/]+)\/push$/);

@@ -485,14 +485,11 @@ export function renderHud() {
             if (noteInfo.resizeObserver) noteInfo.resizeObserver.disconnect();
             _ctx.noteEditors.delete(pane.id);
           }
-          const ggInfo = _ctx.gitGraphPanes.get(pane.id);
-          if (ggInfo?.refreshInterval) clearInterval(ggInfo.refreshInterval);
+          _ctx.gitGraphPanes.get(pane.id)?.poll?.stop();
           _ctx.gitGraphPanes.delete(pane.id);
-          const bInfo = _ctx.beadsPanes.get(pane.id);
-          if (bInfo?.refreshInterval) clearInterval(bInfo.refreshInterval);
+          _ctx.beadsPanes.get(pane.id)?.poll?.stop();
           _ctx.beadsPanes.delete(pane.id);
-          const fpInfo = _ctx.folderPanes.get(pane.id);
-          if (fpInfo?.refreshInterval) clearInterval(fpInfo.refreshInterval);
+          _ctx.folderPanes.get(pane.id)?.poll?.stop();
           _ctx.folderPanes.delete(pane.id);
         }
         _ctx.state.panes = _ctx.state.panes.filter(p => p.agentId !== agentEntry.agentId);

@@ -127,6 +127,11 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
     // Popups the dialog spawns outside itself (custom dropdown panels) are
     // allowed to hold focus.
     if (e.target.closest && e.target.closest('.custom-select-panel')) return;
+    // So is anything added to the page after the dialog: it sits on top of
+    // it (another overlay that does not use this helper yet), and pulling
+    // focus away would make its fields untypable. Only focus that falls
+    // back to the page behind the dialog is brought in.
+    if (overlayEl.compareDocumentPosition(e.target) & win.Node.DOCUMENT_POSITION_FOLLOWING) return;
     dialogEl.focus();
   }
 

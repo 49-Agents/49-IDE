@@ -787,7 +787,7 @@ export function showFolderScanPicker(config) {
       // Refresh keyboard nav to highlight first item in new content
       nav.refresh();
     } catch (e) {
-      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
     }
   }
 
@@ -846,7 +846,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       const fileName = input.value.trim();
       if (!fileName) return;
       if (fileName.includes('/') || fileName.includes('\\')) {
-        input.style.borderColor = '#f44747';
+        input.style.borderColor = 'var(--status-danger)';
         return;
       }
       createBtn.textContent = '...';
@@ -863,7 +863,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       } catch (e) {
         createBtn.textContent = 'Create';
         createBtn.disabled = false;
-        input.style.borderColor = '#f44747';
+        input.style.borderColor = 'var(--status-danger)';
         console.error('[App] Failed to create file:', e);
       }
     }
@@ -923,7 +923,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       // Refresh keyboard nav to highlight first item in new content
       nav.refresh();
     } catch (e) {
-      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
     }
   }
 
@@ -1186,7 +1186,7 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
         scanStatus.textContent = `${allRepos.length} repos`;
         rebuildRepoList();
       } catch (e) {
-        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
       }
     }
   });

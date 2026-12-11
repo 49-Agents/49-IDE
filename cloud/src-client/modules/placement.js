@@ -786,7 +786,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
         scanStatus.textContent = `${finalProjects.length} projects`;
         if (navRefresh) navRefresh();
       } catch (e) {
-        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
       }
     }
   });

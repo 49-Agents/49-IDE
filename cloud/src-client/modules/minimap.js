@@ -195,9 +195,6 @@ export function renderMinimap() {
   });
   if (sig === lastDrawnSig) return;
   lastDrawnSig = null;
-  // A real change: keep the loop per-frame for a while (this also brings
-  // it out of the parked poll when the poll is what noticed the change).
-  lastChangeAt = performance.now();
   themeIncomplete = false;
 
   const padding = 40;
@@ -277,8 +274,16 @@ export function renderMinimap() {
   ctx.strokeRect(vrx, vry, vrw, vrh);
   ctx.setLineDash([]);
 
-  // Recorded only after a complete draw with real theme colours.
-  if (!themeIncomplete) lastDrawnSig = sig;
+  // Recorded only after a complete draw with real theme colours. A draw
+  // that fell back to a default colour is retried, but does not count as a
+  // change, so a token that never resolves cannot keep the loop per-frame;
+  // the parked poll retries it instead.
+  if (!themeIncomplete) {
+    lastDrawnSig = sig;
+    // A real change: keep the loop per-frame for a while (this also brings
+    // it out of the parked poll when the poll is what noticed the change).
+    lastChangeAt = performance.now();
+  }
 }
 
 export function hideMinimap() {

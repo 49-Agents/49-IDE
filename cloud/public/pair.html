@@ -351,13 +351,16 @@
         ` : ''}
 
         <div class="btn-row">
-          <button class="btn btn-approve" id="approveBtn" onclick="approvePairing()">Approve</button>
-          <button class="btn btn-deny" onclick="window.location.href='/'">Deny</button>
+          <button class="btn btn-approve" id="approveBtn">Approve</button>
+          <button class="btn btn-deny" id="denyBtn">Deny</button>
         </div>
 
         <div class="status-message" id="status"></div>
         <a href="/" class="back-link">Back to 49Agents</a>
       `;
+      // Inline onclick attributes are blocked by the CSP (script-src-attr 'none').
+      document.getElementById('approveBtn').addEventListener('click', approvePairing);
+      document.getElementById('denyBtn').addEventListener('click', () => { window.location.href = '/'; });
     }
 
     async function approvePairing() {

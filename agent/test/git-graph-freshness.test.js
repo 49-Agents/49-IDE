@@ -87,11 +87,10 @@ test('errors pass through without an etag and are never "unchanged"', () => {
 // ── cache decision with a fake fingerprint ──
 
 function fakeCache({ fingerprints, payloads }) {
-  const calls = { fetch: 0, forget: 0 };
+  const calls = { fetch: 0 };
   let i = 0;
   const cache = createGraphDataCache({
     fingerprint: async () => fingerprints[Math.min(i, fingerprints.length - 1)],
-    forget: () => { calls.forget++; },
     fetchGraphData: async () => {
       const p = payloads[Math.min(calls.fetch, payloads.length - 1)];
       calls.fetch++;
@@ -131,6 +130,21 @@ test('error payloads are not cached', async () => {
   assert.equal((await cache.get('/r', 50)).error, 'boom');
   assert.equal((await cache.get('/r', 50)).branch, 'main');
   assert.equal(calls.fetch, 2);
+});
+
+test('a cache hit keeps its entry from being evicted first', async () => {
+  const fetched = [];
+  const cache = createGraphDataCache({
+    fingerprint: async () => 'a',
+    fetchGraphData: async (repoPath) => { fetched.push(repoPath); return { ...PAYLOAD, repoPath }; },
+    maxEntries: 2,
+  });
+  await cache.get('/a', 50);
+  await cache.get('/b', 50);
+  await cache.get('/a', 50); // hit: /a is now the most recent
+  await cache.get('/c', 50); // evicts /b, not /a
+  await cache.get('/a', 50);
+  assert.deepEqual(fetched, ['/a', '/b', '/c']);
 });
 
 test('commit limit and ASCII mode are cached separately', async () => {
@@ -290,6 +304,12 @@ test('a real repository: every kind of change shows on the next poll', async () 
     await assertSeen(ctx, 'replace ref', () => git(repo, 'replace', 'HEAD~1', 'HEAD~2'));
     await assertSeen(ctx, 'decoration config', () => git(repo, 'config', 'log.excludeDecoration', 'refs/tags/*'));
     await assertSeen(ctx, 'abbreviation config', () => git(repo, 'config', 'core.abbrev', '10'));
+    // User-level config, outside the repository.
+    const userConfig = join(root, 'gitconfig');
+    writeFileSync(userConfig, '');
+    process.env.GIT_CONFIG_GLOBAL = userConfig;
+    await ctx.poll();
+    await assertSeen(ctx, 'user config', () => writeFileSync(userConfig, '[log]\n\texcludeDecoration = refs/remotes/*\n'));
   });
 });
 

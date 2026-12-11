@@ -83,6 +83,10 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
 
   let done = false;
   const entry = { overlay: overlayEl, finish };
+  // A dialog opened by a Tab chord (Tab+S) opens with Tab still down. Its
+  // auto-repeat would otherwise race focus through every control, so repeats
+  // are ignored until that Tab is released.
+  let tabHeldOver = true;
 
   // Bubble phase on window: runs after handlers on the document, so a nested
   // control (a dropdown inside the dialog) can claim Escape first by calling
@@ -99,6 +103,8 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
       return;
     }
     if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat && tabHeldOver) { e.preventDefault(); return; }
+    tabHeldOver = false;
     const els = tabbables(dialogEl);
     const direction = e.shiftKey ? -1 : 1;
     const active = doc.activeElement;
@@ -110,6 +116,8 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
     const idx = nextFocusIndex(els.length, current, direction);
     (idx >= 0 ? els[idx] : dialogEl).focus();
   }
+
+  function onKeyUp(e) { if (e.key === 'Tab') tabHeldOver = false; }
 
   // Focus that escapes by other means (a click on the page behind a
   // transparent part, a script) is brought back to the dialog.
@@ -127,6 +135,7 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
   if (overlayEl.parentNode) observer.observe(overlayEl.parentNode, { childList: true });
 
   win.addEventListener('keydown', onKeyDown);
+  win.addEventListener('keyup', onKeyUp);
   doc.addEventListener('focusin', onFocusIn);
   _open.push(entry);
 
@@ -138,6 +147,7 @@ export function openDialog(overlayEl, { dialogEl = overlayEl, labelledBy, initia
     done = true;
     observer.disconnect();
     win.removeEventListener('keydown', onKeyDown);
+    win.removeEventListener('keyup', onKeyUp);
     doc.removeEventListener('focusin', onFocusIn);
     const i = _open.indexOf(entry);
     if (i >= 0) _open.splice(i, 1);

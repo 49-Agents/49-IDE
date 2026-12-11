@@ -246,6 +246,12 @@ html, body {
   outline-style: solid;
 }
 
+/* Menu rows fill the menu's width, so an outset ring lands on the menu's own
+   border; draw it inside the row instead. */
+.pane-menu .menu-item {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
 /* Settings switches: the checkbox is zero-size and transparent, so the ring
    moves to the visible track that follows it. */
 #settings-modal label > input[type="checkbox"]:focus-visible {

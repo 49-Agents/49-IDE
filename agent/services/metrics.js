@@ -40,15 +40,21 @@ function runNvidiaSmi() {
  * laptops) have no nvidia-smi, and calling it anyway cost a shell and a
  * failed lookup every tick. When the binary is missing (ENOENT, or EACCES
  * for one that cannot be run) it is not called again for GPU_REPROBE_MS.
- * Any other failure is retried on the next tick, as before.
+ * The same applies when it exits non-zero before it has ever worked: that is
+ * nvidia-smi installed without a usable driver ("couldn't communicate with
+ * the NVIDIA driver"), which does not fix itself between ticks. Once it has
+ * produced a reading, any failure is retried on the next tick, as before, and
+ * so is a timeout at any point.
  */
 export function createGpuReader({ run = runNvidiaSmi, now = Date.now } = {}) {
   let skipUntil = 0;
+  let hasWorked = false;
   return async function readGpu() {
     if (now() < skipUntil) return null;
     try {
       const { stdout } = await run();
       const out = stdout.trim();
+      hasWorked = true;
       if (!out) return null;
       // Take first GPU line
       const parts = out.split('\n')[0].split(',').map(s => s.trim());
@@ -58,7 +64,9 @@ export function createGpuReader({ run = runNvidiaSmi, now = Date.now } = {}) {
         memTotal: parseInt(parts[2], 10) * 1024 * 1024
       };
     } catch (err) {
-      if (err && (err.code === 'ENOENT' || err.code === 'EACCES')) {
+      const missing = err && (err.code === 'ENOENT' || err.code === 'EACCES');
+      const brokenFromStart = !hasWorked && err && typeof err.code === 'number' && !err.killed;
+      if (missing || brokenFromStart) {
         skipUntil = now() + GPU_REPROBE_MS;
       }
       return null;

@@ -60,9 +60,37 @@ test('a GPU that appears later is picked up at the re-probe', async () => {
   assert.equal((await read()).utilization, 5);
 });
 
-test('other failures are retried on the next tick, as before', async () => {
+test('nvidia-smi that has never worked (no driver) backs off too', async () => {
+  const clock = fakeClock();
   let calls = 0;
-  const read = createGpuReader({ run: async () => { calls++; throw Object.assign(new Error('driver'), { code: 9 }); } });
+  const read = createGpuReader({ now: clock.now, run: async () => { calls++; throw Object.assign(new Error('driver'), { code: 9 }); } });
+  assert.equal(await read(), null);
+  clock.advance(5000);
+  assert.equal(await read(), null);
+  assert.equal(calls, 1);
+  clock.advance(GPU_REPROBE_MS);
+  await read();
+  assert.equal(calls, 2);
+});
+
+test('after a good reading, failures are retried on the next tick, as before', async () => {
+  let calls = 0;
+  const read = createGpuReader({
+    run: async () => {
+      calls++;
+      if (calls === 1) return { stdout: '1, 2, 3' };
+      throw Object.assign(new Error('driver'), { code: 9 });
+    },
+  });
+  await read();
+  assert.equal(await read(), null);
+  assert.equal(await read(), null);
+  assert.equal(calls, 3);
+});
+
+test('a timeout is retried on the next tick even before a first reading', async () => {
+  let calls = 0;
+  const read = createGpuReader({ run: async () => { calls++; throw Object.assign(new Error('timeout'), { code: null, killed: true, signal: 'SIGTERM' }); } });
   assert.equal(await read(), null);
   assert.equal(await read(), null);
   assert.equal(calls, 2);

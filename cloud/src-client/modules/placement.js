@@ -14,6 +14,7 @@ import { calcPlacementPos } from './minimap.js';
 import { setupPaneListeners, findSnapTargets, showSnapGuides, removeSnapGuides } from './pane-interaction.js';
 import { createPane, createNotePane, createIframePane, createIframePaneWithUrl, createGitGraphPane, createFilePaneFromRemote, createCustomSelect, showDevicePickerGeneric, showFileBrowser, showFolderScanPicker, showGitRepoPicker, showGitRepoPickerWithDevice, showDevicePicker, createBrowserOverlay, attachPickerKeyboardNav } from './pane-creation.js';
 import { createBeadsPane, createFolderPane } from './pane-renderers.js';
+import { isDialogOpen } from './dialog.js';
 
 const placementSizes = {
   ...PANE_DEFAULTS,
@@ -108,7 +109,8 @@ function handlePlacementMouseMove(e) {
 }
 
 function handlePlacementKeyDown(e) {
-  if (e.key === 'Escape') {
+  // An Escape meant for an open dialog should not also drop the placement
+  if (e.key === 'Escape' && !isDialogOpen()) {
     cancelPlacementMode();
   }
 }

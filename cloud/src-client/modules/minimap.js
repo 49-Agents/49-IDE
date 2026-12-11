@@ -13,13 +13,15 @@ export function initMinimap(ctx) { _ctx = ctx; }
  *
  * The tokens the minimap reads are only defined by :root rules keyed on the
  * <html> data-theme attribute, so values are cached and the cache is dropped
- * whenever any <html> attribute changes (data-theme, class, or an inline style
- * that could set a custom property). themeGen feeds the redraw signature so a
+ * whenever data-theme, class or the inline style on <html> changes (the last
+ * two could also set a custom property). themeGen feeds the redraw signature so a
  * theme switch also forces a redraw.
  */
 let themeCache = new Map();
 let themeGen = 0;
 let themeObserver = null;
+// Set when a draw had to use a fallback colour, so it is retried next frame.
+let themeIncomplete = false;
 
 function watchTheme() {
   if (themeObserver || typeof MutationObserver !== 'function') return;
@@ -27,7 +29,9 @@ function watchTheme() {
     themeCache = new Map();
     themeGen++;
   });
-  themeObserver.observe(document.documentElement, { attributes: true });
+  themeObserver.observe(document.documentElement, {
+    attributes: true, attributeFilter: ['data-theme', 'class', 'style'],
+  });
 }
 
 function themeVar(name, fallback) {
@@ -35,9 +39,10 @@ function themeVar(name, fallback) {
   if (cached !== undefined) return cached;
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue(name).trim();
-  // An empty read (stylesheet not applied yet) is not cached, so the real
-  // value is picked up as soon as it exists.
+  // An empty read (stylesheet not applied yet) is not cached, and the frame
+  // is not treated as final, so the real value is drawn once it exists.
   if (value) themeCache.set(name, value);
+  else themeIncomplete = true;
   return value || fallback;
 }
 const themeInk = (a) => `rgba(${themeVar('--ink-rgb', '255, 255, 255')}, ${a})`;
@@ -87,7 +92,12 @@ function createMinimap() {
 
   // A browser may drop the canvas bitmap (GPU reset, long-backgrounded tab)
   // and hand back a blank one; redraw then even if nothing else changed.
+  // Not every browser fires contextrestored for 2D canvases, so also redraw
+  // whenever the tab comes back to the foreground.
   cvs.addEventListener('contextrestored', () => { lastDrawnSig = null; });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) lastDrawnSig = null;
+  });
   watchTheme();
 
   return { wrap, cvs, ctx };
@@ -175,7 +185,8 @@ export function renderMinimap() {
     themeKey: themeGen,
   });
   if (sig === lastDrawnSig) return;
-  lastDrawnSig = sig;
+  lastDrawnSig = null;
+  themeIncomplete = false;
 
   const padding = 40;
   const bw = bounds.maxX - bounds.minX + padding * 2;
@@ -253,6 +264,9 @@ export function renderMinimap() {
   ctx.setLineDash([4, 3]);
   ctx.strokeRect(vrx, vry, vrw, vrh);
   ctx.setLineDash([]);
+
+  // Recorded only after a complete draw with real theme colours.
+  if (!themeIncomplete) lastDrawnSig = sig;
 }
 
 export function hideMinimap() {

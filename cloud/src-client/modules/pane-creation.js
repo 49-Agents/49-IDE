@@ -1122,9 +1122,9 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
         const item = document.createElement('div');
         item.setAttribute('data-nav-item', '');
         item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:9px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
-        const branchColor = (repo.branch === 'master' || repo.branch === 'main') ? 'var(--status-ok)' : '#b392f0';
+        const branchColor = (repo.branch === 'master' || repo.branch === 'main') ? 'var(--status-ok)' : 'var(--text-secondary)';
         item.innerHTML = `
-          <span style="color:#f97583; font-size:14px;">&#9679;</span>
+          <span style="color:var(--accent-hex); font-size:14px;">&#9679;</span>
           <span style="flex:1; overflow:hidden;">
             <strong style="color:var(--ink-90);">${escapeHtml(repo.name)}</strong><br>
             <span style="color:var(--ink-50); font-size:11px;">${escapeHtml(repo.path)}</span>

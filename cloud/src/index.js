@@ -18,6 +18,7 @@ import { setupAnalyticsRoutes } from './routes/analytics.js';
 import { setupWebSocketRelay } from './ws/relay.js';
 import { setupNotificationRoutes } from './routes/notifications.js';
 import { ensureAgentTarball } from './utils/agentTarball.js';
+import { compressedStatic, compressedFile } from './utils/compressedStatic.js';
 import { setupCloudCallbackRoutes } from './auth/cloudCallback.js';
 import { setupGitHubAuth } from './auth/github.js';
 import { setupGoogleAuth } from './auth/google.js';
@@ -313,12 +314,15 @@ if (isLocalMode()) {
 // from a second device.
 // ---------------------------------------------------------------------------
 const appEntryGuard = config.authMode === 'oauth' ? requireAuth : autoLocalSession;
-app.get('/', appEntryGuard, (req, res) => res.sendFile('index.html', { root: publicDir }));
+app.get('/', appEntryGuard, compressedFile(publicDir, 'index.html'));
 
 // ---------------------------------------------------------------------------
 // Static assets (JS, CSS, fonts, lib/) -- served without auth.
-// Only HTML entry points are protected above.
+// Only HTML entry points are protected above. Text files go out brotli- or
+// gzip-compressed when the client accepts it; everything else, and any client
+// that accepts neither, falls through to express.static.
 // ---------------------------------------------------------------------------
+app.use('/', compressedStatic(publicDir));
 app.use('/', express.static(publicDir, {
   index: false, // Don't auto-serve index.html; we handle / above
 }));
@@ -326,9 +330,7 @@ app.use('/', express.static(publicDir, {
 // ---------------------------------------------------------------------------
 // Interactive tutorial (no auth required)
 // ---------------------------------------------------------------------------
-app.get('/tutorial', (req, res) => {
-  res.sendFile('tutorial.html', { root: publicDir });
-});
+app.get('/tutorial', compressedFile(publicDir, 'tutorial.html'));
 
 // ---------------------------------------------------------------------------
 // Agent pairing page (auth required)

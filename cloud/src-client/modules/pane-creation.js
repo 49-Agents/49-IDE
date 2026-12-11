@@ -663,7 +663,7 @@ export function createBrowserOverlay(id, headerContentHTML) {
   overlay.style.cssText = 'position:fixed; top:0; left:0; right:0; bottom:0; z-index:10001; display:flex; align-items:center; justify-content:center; background:var(--scrim);';
 
   const browser = document.createElement('div');
-  browser.style.cssText = 'width:500px; max-width:90vw; max-height:70vh; background:rgba(15,20,35,0.98); border:1px solid rgba(var(--accent-rgb),0.3); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(var(--sink-rgb), 0.6);';
+  browser.style.cssText = 'width:500px; max-width:90vw; max-height:70vh; background:rgba(var(--surface-6), 0.98); border:1px solid rgba(var(--accent-rgb),0.3); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(var(--sink-rgb), 0.6);';
 
   const header = document.createElement('div');
   header.style.cssText = 'padding:12px 16px; background:rgba(var(--sink-rgb), 0.3); border-bottom:1px solid var(--ink-08); display:flex; align-items:center; gap:10px; flex-shrink:0;';
@@ -728,8 +728,8 @@ function createFolderItem(name, onClick) {
   const item = document.createElement('div');
   item.setAttribute('data-nav-item', '');
   item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:7px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
-  const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : '\u{1F4C1}';
-  item.innerHTML = `<span style="width:20px; text-align:center;">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>`;
+  const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : '\u{1F4C1}';
+  item.innerHTML = `<span style="width:20px; text-align:center; color:var(--text-bright);">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>`;
   item.addEventListener('click', onClick);
   item.addEventListener('mouseenter', () => { item.style.background = 'rgba(var(--accent-rgb),0.15)'; });
   item.addEventListener('mouseleave', () => { item.style.background = 'none'; });
@@ -931,9 +931,9 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
     const item = document.createElement('div');
     item.setAttribute('data-nav-item', '');
     item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:7px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
-    const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : type === 'dir' ? '\u{1F4C1}' : '\u{1F4C4}';
+    const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : type === 'dir' ? '\u{1F4C1}' : '\u{1F4C4}';
     const sizeStr = type === 'file' && size !== null ? `<span style="color:var(--ink-30); font-size:11px; margin-left:auto;">${formatBytes(size)}</span>` : '';
-    item.innerHTML = `<span style="width:20px; text-align:center;">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>${sizeStr}`;
+    item.innerHTML = `<span style="width:20px; text-align:center; color:var(--text-bright);">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>${sizeStr}`;
     item.addEventListener('click', onClick);
     item.addEventListener('mouseenter', () => { item.style.background = 'rgba(var(--accent-rgb),0.15)'; });
     item.addEventListener('mouseleave', () => { item.style.background = 'none'; });

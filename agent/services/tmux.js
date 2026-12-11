@@ -621,9 +621,10 @@ export class TmuxService {
   async batchGetSessionInfo() {
     const results = {};
     try {
-      const { stdout } = await execAsync(
-        `${TMUX} list-panes -a -F "#{session_name}|#{pane_current_command}|#{pane_current_path}|#{pane_active}|#{pane_pid}|#{alternate_on}" 2>/dev/null`
-      );
+      const { stdout } = await execFileAsync(TMUX_FILE, [
+        ...TMUX_ARGS, 'list-panes', '-a', '-F',
+        '#{session_name}|#{pane_current_command}|#{pane_current_path}|#{pane_active}|#{pane_pid}|#{alternate_on}',
+      ]);
       for (const line of stdout.trim().split('\n')) {
         if (!line || !line.startsWith('tc2-')) continue;
         const parts = line.split('|');

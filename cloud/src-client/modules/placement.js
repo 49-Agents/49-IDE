@@ -721,15 +721,15 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
       backBar.style.cssText = 'display:flex; align-items:center; gap:10px; padding:8px 16px; border-bottom:1px solid var(--ink-06); flex-shrink:0;';
       const backBtn = document.createElement('button');
       backBtn.setAttribute('data-nav-item', '');
-      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-50); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
+      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-60); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
       backBtn.textContent = '\u2190 Back';
       backBtn.addEventListener('click', () => navigateFolder(folderPath));
       backBtn.addEventListener('mouseenter', () => { backBtn.style.color = 'var(--text-bright)'; });
-      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-50)'; });
+      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-60)'; });
       backBar.appendChild(backBtn);
 
       const scanStatus = document.createElement('span');
-      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-30); margin-left:4px;';
+      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-50); margin-left:4px;';
       scanStatus.textContent = 'Scanning...';
       backBar.appendChild(scanStatus);
 
@@ -749,7 +749,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
           <svg viewBox="0 0 24 24" width="16" height="16" style="color:var(--accent-soft-hex);">${ICON_BEADS}</svg>
           <span style="flex:1; overflow:hidden;">
             <strong style="color:var(--ink-90);">${escapeHtml(proj.name)}</strong><br>
-            <span style="opacity:0.4; font-size:11px;">${escapeHtml(proj.path)}</span>
+            <span style="color:var(--ink-55); font-size:11px;">${escapeHtml(proj.path)}</span>
           </span>
         `;
         item.addEventListener('click', () => {
@@ -777,7 +777,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
         repoListEl.innerHTML = '';
         if (finalProjects.length === 0) {
           const empty = document.createElement('div');
-          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-30); font-size:12px;';
+          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-50); font-size:12px;';
           empty.textContent = 'No beads projects found in this folder';
           repoListEl.appendChild(empty);
         } else {
@@ -786,7 +786,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
         scanStatus.textContent = `${finalProjects.length} projects`;
         if (navRefresh) navRefresh();
       } catch (e) {
-        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
       }
     }
   });

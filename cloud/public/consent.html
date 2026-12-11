@@ -10,60 +10,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <script>
+    // Paint the app's theme before first render, same preference as index.html.
+    // If storage is unavailable, follow the OS rather than forcing dark.
+    (function () {
+      var pref = 'system';
+      try { pref = localStorage.getItem('tc-app-theme') || 'system'; } catch (e) {}
+      var dark = pref === 'dark' || (pref !== 'light' &&
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="standalone.css">
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; }
-    body {
-      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background-color: #050d18;
-      color: #c0c8d8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    body::before {
-      content: '';
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background-image:
-        linear-gradient(rgba(218, 119, 86, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(218, 119, 86, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-      pointer-events: none;
-      z-index: 0;
-    }
-    body::after {
-      content: '';
-      position: fixed;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      width: 600px; height: 600px;
-      background: radial-gradient(circle, rgba(218, 119, 86, 0.08) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
     .consent-card {
-      position: relative;
-      z-index: 1;
-      width: 100%;
       max-width: 480px;
-      padding: 48px 40px;
-      background: rgba(10, 18, 30, 0.85);
-      border: 1px solid rgba(218, 119, 86, 0.15);
-      border-radius: 16px;
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.5),
-        0 0 0 1px rgba(218, 119, 86, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
     h2 {
       font-family: 'Montserrat', sans-serif;
       font-weight: 400;
       font-size: 22px;
-      color: #e8ecf4;
+      color: var(--text-bright);
       margin-bottom: 24px;
       text-align: center;
     }
@@ -72,7 +39,7 @@
       font-weight: 300;
       font-size: 13px;
       line-height: 1.7;
-      color: #8090a8;
+      color: var(--text-secondary);
       margin-bottom: 28px;
     }
     .description ul {
@@ -83,37 +50,23 @@
       margin-bottom: 6px;
     }
     .continue-btn {
-      display: block;
       width: 100%;
-      padding: 14px 24px;
-      background: rgba(218, 119, 86, 0.15);
-      border: 1px solid rgba(218, 119, 86, 0.3);
-      border-radius: 10px;
-      color: #da7756;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 15px;
-      font-weight: 400;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      background: rgba(var(--accent-rgb), 0.15);
+      border-color: rgba(var(--accent-rgb), 0.3);
+      color: var(--accent-hex);
     }
     .continue-btn:hover {
-      background: rgba(218, 119, 86, 0.25);
-      border-color: rgba(218, 119, 86, 0.5);
+      background: rgba(var(--accent-rgb), 0.25);
+      border-color: rgba(var(--accent-rgb), 0.5);
       transform: translateY(-1px);
     }
-    .continue-btn:active { transform: translateY(0); }
-    .continue-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-    @media (max-width: 480px) {
-      .consent-card { margin: 16px; padding: 36px 28px; }
+    :where(:root[data-theme="light"]) .continue-btn {
+      border-color: var(--accent-hex);
     }
   </style>
 </head>
 <body>
-  <div class="consent-card">
+  <div class="card consent-card">
     <h2>A quick note</h2>
 
     <div class="description">
@@ -122,7 +75,7 @@
       You can turn this off anytime in Settings.
     </div>
 
-    <button class="continue-btn" id="continue-btn">Got it</button>
+    <button class="btn continue-btn" id="continue-btn">Got it</button>
   </div>
 
   <script>

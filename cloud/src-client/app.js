@@ -2238,6 +2238,12 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
     if (getHudHidden()) updateHudDotColor();
     renderHud();
 
+    // The entries above carry no metrics, so every online card now reads
+    // "loading...". Only pollHud() fills them in, and its own timer is 30s
+    // (the poll at init runs before agents:list, so it finds no agents).
+    // Fetch now instead of leaving the card waiting for the next tick.
+    if (agents.some(a => a.online)) pollHud();
+
     // Start usage polling when any agent is available. The timers and their
     // restart guard live in modules/hud.js.
     if (agents.some(a => a.online)) {

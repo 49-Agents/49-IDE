@@ -402,10 +402,12 @@ export function setupKeyboardShortcuts() {
     const isMinus = e.key === '-';
     const isReset = e.key === '0';
     if (!isPlus && !isMinus && !isReset) return;
-    // Would zoom a pane hidden behind the dialog; leave the key to the browser
-    if (isDialogOpen()) return;
 
     e.preventDefault();
+    // Would zoom a pane or the canvas hidden behind the dialog. The key is
+    // still swallowed, as it is without a dialog, so the browser does not
+    // zoom the whole page instead.
+    if (isDialogOpen()) return;
     const state = _ctx.getState();
 
     if (isReset) {
@@ -445,8 +447,6 @@ export function setupKeyboardShortcuts() {
   document.addEventListener('keydown', (e) => {
     if (!e.ctrlKey && !e.metaKey) return;
     if (e.key !== 's' && e.key !== 'w') return;
-    // Would act on (or close) a pane hidden behind the dialog
-    if (isDialogOpen()) return;
 
     const focusedPaneEl = document.querySelector('.pane.focused');
     if (!focusedPaneEl) return;
@@ -455,12 +455,16 @@ export function setupKeyboardShortcuts() {
     const paneData = _ctx.getState().panes.find(p => p.id === paneId);
     if (!paneData) return;
 
+    // With a dialog open the key is swallowed exactly as it is without one,
+    // but the pane hidden behind the dialog is not saved or closed.
     if (e.key === 's' && paneData.type === 'file') {
       e.preventDefault();
+      if (isDialogOpen()) return;
       const saveBtn = focusedPaneEl.querySelector('.save-btn');
       if (saveBtn) saveBtn.click();
     } else if (e.key === 'w') {
       e.preventDefault();
+      if (isDialogOpen()) return;
       _ctx.deletePane(paneId);
     }
   });

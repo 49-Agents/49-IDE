@@ -7525,7 +7525,9 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   box-shadow: 0 8px 32px rgba(var(--sink-rgb), 0.55);
   opacity: 0;
   transition: opacity 0.25s ease, transform 0.25s ease;
-  pointer-events: auto;
+  /* The card floats over the canvas but is not part of it: let drags, wheel
+     and touches on its body reach the canvas, and catch only the button. */
+  pointer-events: none;
 }
 
 #hotkey-tip.visible {
@@ -7575,6 +7577,7 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
 }
 
 .hotkey-tip-dismiss {
+  pointer-events: auto;
   width: 100%;
   padding: 7px 12px;
   border-radius: 6px;

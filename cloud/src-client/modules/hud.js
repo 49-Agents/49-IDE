@@ -16,6 +16,7 @@ import { agentRequest } from './ws-transport.js';
 import { showAddMachineDialog } from './agent-ui.js';
 import { savePrefsToCloud } from './settings.js';
 import { clearTerminalNotificationState } from './notifications.js';
+import { createPoll } from './poll.js';
 
 // Loaded by themes.js onto window before this module runs.
 const TERMINAL_THEMES = window.TERMINAL_THEMES || {};
@@ -26,7 +27,7 @@ export function initHudDeps(ctx) { _ctx = ctx; }
 
 // HUD overlay state
 let hudData = { devices: [] };
-let hudPollingTimer = null;
+let hudPoll = null;
 let hudRenderTimer = null;
 let hudIsHovered = false;
 let hudExpanded = false;
@@ -216,10 +217,12 @@ export async function pollHud() {
   }
 }
 
+// Machine metrics only feed the HUD, so they are not fetched while the tab is
+// hidden; an overdue poll runs as soon as the tab is shown.
 export function restartHudPolling() {
-  if (hudPollingTimer) clearInterval(hudPollingTimer);
   const rate = (hudExpanded && hudIsHovered) ? HUD_POLL_FAST : HUD_POLL_SLOW;
-  hudPollingTimer = setInterval(pollHud, rate);
+  if (hudPoll) hudPoll.setInterval(rate);
+  else hudPoll = createPoll(pollHud, rate);
 }
 
 function getDevicePaneCounts(deviceName) {

@@ -4,6 +4,7 @@
 import { escapeHtml } from './utils.js';
 import { ICON_GIT_GRAPH } from './constants.js';
 import { clearPaneRefresh } from './pane-refresh.js';
+import { graphDataPath, sinceFor, classifyGraphResponse, commitAgesKey } from './git-graph-freshness.js';
 
 let _ctx = null;
 
@@ -109,7 +110,7 @@ function setupGitGraphListeners(paneEl, paneData) {
       await _ctx.agentRequest('POST', `/api/git-graphs/${paneData.id}/push`, null, paneData.agentId);
       pushBtn.textContent = 'Pushed!';
       pushBtn.classList.add('push-success');
-      fetchGitGraphData(paneEl, paneData);
+      fetchGitGraphData(paneEl, paneData, { full: true });
     } catch (err) {
       pushBtn.textContent = 'Failed';
       pushBtn.classList.add('push-failed');
@@ -590,55 +591,86 @@ function colorizeGraphChars(graphStr, laneColors, commitHash) {
   return result;
 }
 
-export async function fetchGitGraphData(paneEl, paneData) {
+// Last full answer per pane element: { etag, mode, data, ages }. Keyed by the
+// element, so a re-render (agent reconnect) starts empty and fetches in full.
+const heldGraphData = new WeakMap();
+
+export async function fetchGitGraphData(paneEl, paneData, { full = false } = {}) {
   try {
-    const outputEl = paneEl.querySelector('.git-graph-output');
     const maxCommits = 200;
-    const modeParam = paneData.graphMode === 'ascii' ? '&mode=ascii' : '';
-    const data = await _ctx.agentRequest('GET', `/api/git-graphs/${paneData.id}/data?maxCommits=${maxCommits}${modeParam}`, null, paneData.agentId);
+    const mode = paneData.graphMode === 'ascii' ? 'ascii' : 'svg';
+    const held = heldGraphData.get(paneEl) || null;
+    const sentSince = sinceFor(held, mode, full);
+    const path = graphDataPath(paneData.id, { maxCommits, mode, held, full });
+    const data = await _ctx.agentRequest('GET', path, null, paneData.agentId);
 
-    const branchEl = paneEl.querySelector('.git-graph-branch');
-    const statusEl = paneEl.querySelector('.git-graph-status');
-
-    if (data.error) {
-      outputEl.innerHTML = `<span class="git-graph-error">Error: ${data.error}</span>`;
-      return;
+    const current = heldGraphData.get(paneEl) || null;
+    switch (classifyGraphResponse(data, sentSince, current)) {
+      case 'unchanged':
+        // Same data; only the printed commit ages can have moved on. A mode
+        // switch while this was in flight has its own full fetch coming.
+        if (current.mode === mode && mode === (paneData.graphMode === 'ascii' ? 'ascii' : 'svg')
+            && commitAgesKey(current.data.commits, gitRelativeTime) !== current.ages) {
+          renderGitGraphData(paneEl, paneData, current.data);
+          current.ages = commitAgesKey(current.data.commits, gitRelativeTime);
+        }
+        return;
+      case 'error':
+        heldGraphData.delete(paneEl);
+        break;
+      case 'data':
+        heldGraphData.set(paneEl, { etag: data.etag, mode, data, ages: commitAgesKey(data.commits, gitRelativeTime) });
+        break;
+      default:
+        return;
     }
-
-    branchEl.innerHTML = `<span class="git-graph-branch-name">${escapeHtml(data.branch)}</span>`;
-
-    if (data.clean) {
-      statusEl.innerHTML = '<span class="git-graph-clean">&#x25cf; clean</span>';
-    } else {
-      const u = data.uncommitted;
-      const details = [];
-      if (u.staged > 0) details.push(`<span class="git-detail-staged">\u2713${u.staged}</span>`);
-      if (u.unstaged > 0) details.push(`<span class="git-detail-modified">\u270E${u.unstaged}</span>`);
-      if (u.untracked > 0) details.push(`<span class="git-detail-new">+${u.untracked}</span>`);
-      const detailHtml = details.length ? `<span class="git-graph-detail">${details.join(' ')}</span>` : '';
-      statusEl.innerHTML = `<span class="git-graph-dirty">&#x25cf; ${u.total} uncommitted</span>${detailHtml}`;
-    }
-
-    // Preserve scroll position across re-renders
-    const scrollEl = outputEl.querySelector('.gg-scroll-container');
-    const prevScrollTop = scrollEl ? scrollEl.scrollTop : 0;
-
-    if (data.commits) {
-      if (paneData.graphMode === 'ascii' && data.asciiGraph) {
-        renderAsciiGitGraph(outputEl, data.asciiGraph, data.commits);
-      } else {
-        renderSvgGitGraph(outputEl, data.commits, data.branch);
-      }
-    } else if (data.graphHtml) {
-      outputEl.innerHTML = `<pre style="margin:0;padding:8px 10px;white-space:pre;font-family:inherit;font-size:inherit;color:inherit;">${data.graphHtml}</pre>`;
-    }
-
-    // Restore scroll position
-    if (prevScrollTop > 0) {
-      const newScrollEl = outputEl.querySelector('.gg-scroll-container');
-      if (newScrollEl) newScrollEl.scrollTop = prevScrollTop;
-    }
+    renderGitGraphData(paneEl, paneData, data);
   } catch (e) {
     console.error('[App] Failed to fetch git graph data:', e);
+  }
+}
+
+function renderGitGraphData(paneEl, paneData, data) {
+  const outputEl = paneEl.querySelector('.git-graph-output');
+  const branchEl = paneEl.querySelector('.git-graph-branch');
+  const statusEl = paneEl.querySelector('.git-graph-status');
+
+  if (data.error) {
+    outputEl.innerHTML = `<span class="git-graph-error">Error: ${data.error}</span>`;
+    return;
+  }
+
+  branchEl.innerHTML = `<span class="git-graph-branch-name">${escapeHtml(data.branch)}</span>`;
+
+  if (data.clean) {
+    statusEl.innerHTML = '<span class="git-graph-clean">&#x25cf; clean</span>';
+  } else {
+    const u = data.uncommitted;
+    const details = [];
+    if (u.staged > 0) details.push(`<span class="git-detail-staged">\u2713${u.staged}</span>`);
+    if (u.unstaged > 0) details.push(`<span class="git-detail-modified">\u270E${u.unstaged}</span>`);
+    if (u.untracked > 0) details.push(`<span class="git-detail-new">+${u.untracked}</span>`);
+    const detailHtml = details.length ? `<span class="git-graph-detail">${details.join(' ')}</span>` : '';
+    statusEl.innerHTML = `<span class="git-graph-dirty">&#x25cf; ${u.total} uncommitted</span>${detailHtml}`;
+  }
+
+  // Preserve scroll position across re-renders
+  const scrollEl = outputEl.querySelector('.gg-scroll-container');
+  const prevScrollTop = scrollEl ? scrollEl.scrollTop : 0;
+
+  if (data.commits) {
+    if (paneData.graphMode === 'ascii' && data.asciiGraph) {
+      renderAsciiGitGraph(outputEl, data.asciiGraph, data.commits);
+    } else {
+      renderSvgGitGraph(outputEl, data.commits, data.branch);
+    }
+  } else if (data.graphHtml) {
+    outputEl.innerHTML = `<pre style="margin:0;padding:8px 10px;white-space:pre;font-family:inherit;font-size:inherit;color:inherit;">${data.graphHtml}</pre>`;
+  }
+
+  // Restore scroll position
+  if (prevScrollTop > 0) {
+    const newScrollEl = outputEl.querySelector('.gg-scroll-container');
+    if (newScrollEl) newScrollEl.scrollTop = prevScrollTop;
   }
 }

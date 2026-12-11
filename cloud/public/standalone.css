@@ -1,0 +1,247 @@
+/* ==========================================================================
+   Shared base for the standalone pages (login.html, pair.html, consent.html)
+   --------------------------------------------------------------------------
+   These pages are served outside the app shell, so they do not load
+   styles.css. Each sets data-theme on <html> before first paint with the same
+   preference the app uses (localStorage 'tc-app-theme'), and this file maps
+   that onto the app's own tokens so a light-theme user is not flashed with a
+   dark page at sign-in, pairing or consent.
+
+   Only rules all three pages share live here; page layout stays in each
+   page's own <style>.
+   ========================================================================== */
+
+/* Copied from the token block in styles.css. The two must stay in sync:
+   test/standalone-pages-theme.test.js fails if a value here differs. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --accent-rgb: 218, 119, 86;
+  --accent-secondary-rgb: 99, 102, 241;
+  --accent-hex: #da7756;
+
+  --ink-rgb: 255, 255, 255;
+  --sink-rgb: 0, 0, 0;
+
+  --canvas: #050d18;
+  --surface-raised: #12161d;
+  --surface-2: 10, 15, 25;
+
+  --text-primary: #e0e0e0;
+  --text-secondary: #8b8bb0;
+  --text-muted: #6a6a8a;
+  --text-bright: #ffffff;
+
+  --status-ok: #4ec9b0;
+  --status-danger: #ef4444;
+
+  --ink-03: rgba(var(--ink-rgb), 0.03);
+  --ink-04: rgba(var(--ink-rgb), 0.04);
+  --ink-06: rgba(var(--ink-rgb), 0.06);
+  --ink-08: rgba(var(--ink-rgb), 0.08);
+  --ink-10: rgba(var(--ink-rgb), 0.1);
+  --ink-20: rgba(var(--ink-rgb), 0.2);
+  --ink-40: rgba(var(--ink-rgb), 0.4);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --accent-rgb: 163, 68, 35;
+  --accent-secondary-rgb: 79, 82, 221;
+  --accent-hex: #a34423;
+
+  --ink-rgb: 41, 37, 33;
+  --sink-rgb: 120, 113, 104;
+
+  --canvas: #faf9f7;
+  --surface-raised: #ffffff;
+  --surface-2: 250, 249, 247;
+
+  --text-primary: #292524;
+  --text-secondary: #4a443e;
+  --text-muted: #6b6259;
+  --text-bright: #1c1917;
+
+  --status-ok: #0d7a63;
+  --status-danger: #c62828;
+
+  --ink-03: rgba(var(--ink-rgb), 0.078);
+  --ink-04: rgba(var(--ink-rgb), 0.101);
+  --ink-06: rgba(var(--ink-rgb), 0.144);
+  --ink-08: rgba(var(--ink-rgb), 0.183);
+  --ink-10: rgba(var(--ink-rgb), 0.218);
+  --ink-20: rgba(var(--ink-rgb), 0.347);
+  --ink-40: rgba(var(--ink-rgb), 0.56);
+}
+
+/* Without JavaScript the boot script never sets data-theme, so follow the
+   OS instead. Same values as the light block above. Only the tokens switch
+   here; the few light-only rule tweaks below key off data-theme, and every
+   page needs JavaScript to be usable anyway. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+
+    --accent-rgb: 163, 68, 35;
+    --accent-secondary-rgb: 79, 82, 221;
+    --accent-hex: #a34423;
+
+    --ink-rgb: 41, 37, 33;
+    --sink-rgb: 120, 113, 104;
+
+    --canvas: #faf9f7;
+    --surface-raised: #ffffff;
+    --surface-2: 250, 249, 247;
+
+    --text-primary: #292524;
+    --text-secondary: #4a443e;
+    --text-muted: #6b6259;
+    --text-bright: #1c1917;
+
+    --status-ok: #0d7a63;
+    --status-danger: #c62828;
+
+    --ink-03: rgba(var(--ink-rgb), 0.078);
+    --ink-04: rgba(var(--ink-rgb), 0.101);
+    --ink-06: rgba(var(--ink-rgb), 0.144);
+    --ink-08: rgba(var(--ink-rgb), 0.183);
+    --ink-10: rgba(var(--ink-rgb), 0.218);
+    --ink-20: rgba(var(--ink-rgb), 0.347);
+    --ink-40: rgba(var(--ink-rgb), 0.56);
+  }
+}
+
+/* Keyboard focus ring (Astryx convention). The accent holds over 5:1
+   against the canvas in both themes, so one value serves both. Same names
+   as the app's focus tokens. */
+:root {
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 3px;
+  --focus-ring-color: var(--accent-hex);
+}
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+/* The card is centred, but on a short screen it must scroll rather than be
+   cut off: 'safe' keeps the top reachable when the content overflows. */
+body {
+  min-height: 100%;
+  padding: 16px;
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--canvas);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center;
+}
+
+/* Faint grid behind everything */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image:
+    linear-gradient(rgba(var(--accent-rgb), 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--accent-rgb), 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Radial glow behind the card */
+body::after {
+  content: '';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.08) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 48px 40px;
+  background: rgba(var(--surface-2), 0.85);
+  border: 1px solid rgba(var(--accent-rgb), 0.15);
+  border-radius: 16px;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    0 24px 64px rgba(var(--sink-rgb), 0.5),
+    0 0 0 1px rgba(var(--accent-rgb), 0.08),
+    inset 0 1px 0 var(--ink-03);
+}
+
+/* On the light canvas the translucent card all but disappears; lift it onto
+   a white surface with a softer shadow instead. */
+:root[data-theme="light"] .card {
+  background: var(--surface-raised);
+  border-color: var(--ink-08);
+  box-shadow:
+    0 24px 64px rgba(var(--sink-rgb), 0.16),
+    0 0 0 1px rgba(var(--accent-rgb), 0.06);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Compound selectors so these beat each page's own hover lift, which is
+   declared after this file. */
+.btn:active,
+.btn:active:hover {
+  transform: translateY(0);
+}
+
+.btn:disabled,
+.btn:disabled:hover {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 36px 28px;
+  }
+}

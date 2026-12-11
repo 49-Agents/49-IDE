@@ -747,7 +747,7 @@ export function showFolderScanPicker(config) {
   addCleanup(nav.cleanup);
 
   async function navigateFolder(path) {
-    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-40); font-size:13px;">Loading...</div>';
+    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-50); font-size:13px;">Loading...</div>';
 
     try {
       const deviceParam = device ? `&device=${encodeURIComponent(device)}` : '';
@@ -774,7 +774,7 @@ export function showFolderScanPicker(config) {
       const dirs = data.entries.filter(e => e.type === 'dir');
       if (dirs.length === 0) {
         const empty = document.createElement('div');
-        empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-30); font-size:12px;';
+        empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-50); font-size:12px;';
         empty.textContent = 'No subdirectories';
         contentArea.appendChild(empty);
       }
@@ -883,7 +883,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
   });
 
   async function navigateTo(path) {
-    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-40); font-size:13px;">Loading...</div>';
+    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-50); font-size:13px;">Loading...</div>';
 
     try {
       const data = await agentRequest('GET', `/api/files/browse?path=${encodeURIComponent(path)}&device=${encodeURIComponent(device)}`, null, targetAgentId);
@@ -898,7 +898,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       }
 
       if (data.entries.length === 0) {
-        contentArea.innerHTML = '<div style="padding:20px; text-align:center; color:var(--ink-30); font-size:12px;">Empty directory</div>';
+        contentArea.innerHTML = '<div style="padding:20px; text-align:center; color:var(--ink-50); font-size:12px;">Empty directory</div>';
         nav.refresh();
         return;
       }
@@ -932,7 +932,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
     item.setAttribute('data-nav-item', '');
     item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:7px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
     const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : type === 'dir' ? '\u{1F4C1}' : '\u{1F4C4}';
-    const sizeStr = type === 'file' && size !== null ? `<span style="color:var(--ink-30); font-size:11px; margin-left:auto;">${formatBytes(size)}</span>` : '';
+    const sizeStr = type === 'file' && size !== null ? `<span style="color:var(--ink-50); font-size:11px; margin-left:auto;">${formatBytes(size)}</span>` : '';
     item.innerHTML = `<span style="width:20px; text-align:center; color:var(--text-bright);">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>${sizeStr}`;
     item.addEventListener('click', onClick);
     item.addEventListener('mouseenter', () => { item.style.background = 'rgba(var(--accent-rgb),0.15)'; });
@@ -1079,7 +1079,7 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
       toggleBar.appendChild(backBtn);
 
       const scanStatus = document.createElement('span');
-      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-30); margin-left:4px;';
+      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-50); margin-left:4px;';
       scanStatus.textContent = 'Scanning...';
       toggleBar.appendChild(scanStatus);
 
@@ -1127,7 +1127,7 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
           <span style="color:#f97583; font-size:14px;">&#9679;</span>
           <span style="flex:1; overflow:hidden;">
             <strong style="color:var(--ink-90);">${escapeHtml(repo.name)}</strong><br>
-            <span style="opacity:0.4; font-size:11px;">${escapeHtml(repo.path)}</span>
+            <span style="color:var(--ink-50); font-size:11px;">${escapeHtml(repo.path)}</span>
           </span>
           <span style="color:${branchColor}; font-size:11px; white-space:nowrap;">${escapeHtml(repo.branch)}</span>
         `;
@@ -1153,7 +1153,7 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
         const filtered = allRepos.filter(shouldShow);
         if (filtered.length === 0 && scanDone) {
           const empty = document.createElement('div');
-          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-30); font-size:12px;';
+          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-50); font-size:12px;';
           empty.textContent = masterOnly ? 'No repos on master/main in this folder' : 'No git repos found in this folder';
           repoListEl.appendChild(empty);
         }

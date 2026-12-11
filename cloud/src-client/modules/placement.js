@@ -729,7 +729,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
       backBar.appendChild(backBtn);
 
       const scanStatus = document.createElement('span');
-      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-30); margin-left:4px;';
+      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-50); margin-left:4px;';
       scanStatus.textContent = 'Scanning...';
       backBar.appendChild(scanStatus);
 
@@ -749,7 +749,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
           <svg viewBox="0 0 24 24" width="16" height="16" style="color:var(--accent-soft-hex);">${ICON_BEADS}</svg>
           <span style="flex:1; overflow:hidden;">
             <strong style="color:var(--ink-90);">${escapeHtml(proj.name)}</strong><br>
-            <span style="opacity:0.4; font-size:11px;">${escapeHtml(proj.path)}</span>
+            <span style="color:var(--ink-50); font-size:11px;">${escapeHtml(proj.path)}</span>
           </span>
         `;
         item.addEventListener('click', () => {
@@ -777,7 +777,7 @@ export async function showBeadsRepoPickerThenPlace(targetAgentId, device) {
         repoListEl.innerHTML = '';
         if (finalProjects.length === 0) {
           const empty = document.createElement('div');
-          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-30); font-size:12px;';
+          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-50); font-size:12px;';
           empty.textContent = 'No beads projects found in this folder';
           repoListEl.appendChild(empty);
         } else {

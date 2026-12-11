@@ -68,8 +68,10 @@ export async function getFileDigest(filePath) {
     return entry.digest;
   }
   if (entry instanceof Promise) {
-    const result = await entry;
-    if (sameFile(result, current)) return result.digest;
+    // A failed in-flight read (the file was mid-rewrite) is not this
+    // request's failure: fall through and hash the file as it is now.
+    const result = await entry.catch(() => null);
+    if (result && sameFile(result, current)) return result.digest;
   }
 
   const pending = computeStable(filePath);

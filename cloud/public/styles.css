@@ -672,30 +672,101 @@ body.minimap-hidden #controls {
   margin: 0 1px;
 }
 
-/* Claude state backlights */
+/* Claude state backlights
+   The glow breathes without repainting the pane. The pane keeps the resting
+   glow as a static box-shadow; ::before carries the extra glow of the peak
+   and fades it in and out with opacity, which the compositor animates on
+   its own. The extra shadows were fitted so that resting + opacity x extra
+   matches the old interpolated box-shadow to within about 3/255 of alpha at
+   every point of the cycle.
+   - ::before is position: fixed. Inside the transformed #canvas a fixed box
+     is laid out against the canvas, outside the pane's overflow: hidden, so
+     its outer glow is not clipped. With no insets it stays at its static
+     position (inside the pane's 1px border, hence the -1px margin) and it
+     inherits the pane's inline width and height.
+   - z-index: -1 in the pane's stacking context puts it above the pane's own
+     background and below its content, where an inset box-shadow paints.
+   - The old keyframes animated box-shadow (and the border for permission and
+     question), and an animated value overrides the hover, focus, drag and
+     expanded shadows. !important keeps that; broadcast selection and
+     @-mention targets, which are !important themselves, still win and show
+     no glow, as before. */
+.pane.claude-working,
+.pane.claude-permission,
+.pane.claude-input-needed,
+.pane.claude-question {
+  /* Enter the state at once, as the animation did, instead of easing the
+     shadow and border in over the pane's 0.3s transition. */
+  transition: background 0.3s ease;
+}
+
 .pane.claude-working {
   background: rgba(20, 35, 75, 0.55);
   border-color: rgba(60, 105, 185, 0.5);
+  --backlight-anim: backlight-breathe-working;
+  --backlight-period: 2.5s;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.pane.claude-working:not(.broadcast-selected):not(.mention-target-pane) {
   box-shadow:
     0 0 15px rgba(60, 105, 185, 0.3),
     0 0 40px rgba(60, 105, 185, 0.1),
-    inset 0 0 15px rgba(60, 105, 185, 0.06);
-  animation: backlight-working 2.5s ease-in-out infinite;
+    inset 0 0 15px rgba(60, 105, 185, 0.06) !important;
 }
 
-@keyframes backlight-working {
-  0%, 100% {
-    box-shadow:
-      0 0 15px rgba(60, 105, 185, 0.3),
-      0 0 40px rgba(60, 105, 185, 0.1),
-      inset 0 0 15px rgba(60, 105, 185, 0.06);
-  }
-  50% {
-    box-shadow:
-      0 0 22px rgba(60, 105, 185, 0.4),
-      0 0 55px rgba(60, 105, 185, 0.18),
-      inset 0 0 20px rgba(60, 105, 185, 0.1);
-  }
+.pane.claude-working:not(.broadcast-selected):not(.mention-target-pane)::before,
+.pane.claude-permission:not(.broadcast-selected):not(.mention-target-pane)::before,
+.pane.claude-input-needed:not(.broadcast-selected):not(.mention-target-pane)::before,
+.pane.claude-question:not(.broadcast-selected):not(.mention-target-pane)::before {
+  content: '';
+  position: fixed;
+  box-sizing: border-box; /* the global * rule does not reach pseudo-elements */
+  width: inherit;
+  height: inherit;
+  margin: -1px 0 0 -1px;
+  border: 1px solid var(--backlight-edge, transparent);
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  animation: var(--backlight-anim) var(--backlight-period) ease-in-out infinite;
+}
+
+/* Expanded panes are fixed to the viewport with insets instead of a size */
+.pane.expanded:not(.broadcast-selected):not(.mention-target-pane)::before {
+  top: inherit;
+  right: inherit;
+  bottom: inherit;
+  left: inherit;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.pane.claude-working::before {
+  box-shadow:
+    0 0 40px rgba(60, 105, 185, 0.2),
+    0 0 75px rgba(60, 105, 185, 0.035),
+    inset 0 0 25px rgba(60, 105, 185, 0.045);
+}
+
+/* Same easing and periods as the old keyframes: 0% and 100% rest, 50% peak.
+   One name per state, as before, so a change of state restarts the cycle
+   from rest instead of jumping to wherever the new period lands. */
+@keyframes backlight-breathe-working {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes backlight-breathe-permission {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes backlight-breathe-question {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 .pane.claude-idle {
@@ -706,62 +777,62 @@ body.minimap-hidden #controls {
 .pane.claude-permission,
 .pane.claude-input-needed {
   background: rgba(55, 15, 15, 0.5);
-  border-color: rgba(185, 28, 28, 0.6);
+  --backlight-anim: backlight-breathe-permission;
+  --backlight-period: 1.2s;
+  /* At 0.5 over the pane's 0.6 border this gives the old 0.8 peak, and
+     alpha composites linearly in between. */
+  --backlight-edge: rgba(185, 28, 28, 0.5);
+}
+
+.pane.claude-permission:not(.broadcast-selected):not(.mention-target-pane),
+.pane.claude-input-needed:not(.broadcast-selected):not(.mention-target-pane) {
+  border-color: rgba(185, 28, 28, 0.6) !important;
   box-shadow:
     0 0 20px rgba(185, 28, 28, 0.35),
     0 0 50px rgba(185, 28, 28, 0.12),
     0 0 80px rgba(185, 28, 28, 0.05),
-    inset 0 0 20px rgba(185, 28, 28, 0.08);
-  animation: backlight-permission 1.2s ease-in-out infinite;
+    inset 0 0 20px rgba(185, 28, 28, 0.08) !important;
+}
+
+.pane.claude-permission::before,
+.pane.claude-input-needed::before {
+  box-shadow:
+    0 0 48px rgba(185, 28, 28, 0.24),
+    0 0 104px rgba(185, 28, 28, 0.08),
+    inset 0 0 40px rgba(185, 28, 28, 0.05);
 }
 
 /* Question — purple glow, breathing */
 .pane.claude-question {
   background: rgba(65, 35, 85, 0.55);
-  border-color: rgba(233, 170, 255, 0.6);
+  --backlight-anim: backlight-breathe-question;
+  --backlight-period: 1.2s;
+  --backlight-edge: rgba(233, 170, 255, 0.5);
+}
+
+.pane.claude-question:not(.broadcast-selected):not(.mention-target-pane) {
+  border-color: rgba(233, 170, 255, 0.6) !important;
   box-shadow:
     0 0 20px rgba(233, 170, 255, 0.35),
     0 0 50px rgba(233, 170, 255, 0.12),
     0 0 80px rgba(233, 170, 255, 0.05),
-    inset 0 0 20px rgba(233, 170, 255, 0.08);
-  animation: backlight-question 1.2s ease-in-out infinite;
+    inset 0 0 20px rgba(233, 170, 255, 0.08) !important;
 }
 
-@keyframes backlight-permission {
-  0%, 100% {
-    box-shadow:
-      0 0 20px rgba(185, 28, 28, 0.35),
-      0 0 50px rgba(185, 28, 28, 0.12),
-      0 0 80px rgba(185, 28, 28, 0.05),
-      inset 0 0 20px rgba(185, 28, 28, 0.08);
-    border-color: rgba(185, 28, 28, 0.6);
-  }
-  50% {
-    box-shadow:
-      0 0 30px rgba(185, 28, 28, 0.5),
-      0 0 70px rgba(185, 28, 28, 0.2),
-      0 0 100px rgba(185, 28, 28, 0.08),
-      inset 0 0 30px rgba(185, 28, 28, 0.12);
-    border-color: rgba(185, 28, 28, 0.8);
-  }
+.pane.claude-question::before {
+  box-shadow:
+    0 0 48px rgba(233, 170, 255, 0.24),
+    0 0 104px rgba(233, 170, 255, 0.08),
+    inset 0 0 40px rgba(233, 170, 255, 0.05);
 }
 
-@keyframes backlight-question {
-  0%, 100% {
-    box-shadow:
-      0 0 20px rgba(233, 170, 255, 0.35),
-      0 0 50px rgba(233, 170, 255, 0.12),
-      0 0 80px rgba(233, 170, 255, 0.05),
-      inset 0 0 20px rgba(233, 170, 255, 0.08);
-    border-color: rgba(233, 170, 255, 0.6);
-  }
-  50% {
-    box-shadow:
-      0 0 30px rgba(233, 170, 255, 0.5),
-      0 0 70px rgba(233, 170, 255, 0.2),
-      0 0 100px rgba(233, 170, 255, 0.08),
-      inset 0 0 30px rgba(233, 170, 255, 0.12);
-    border-color: rgba(233, 170, 255, 0.8);
+@media (prefers-reduced-motion: reduce) {
+  /* A steady resting glow, no breathing */
+  .pane.claude-working:not(.broadcast-selected):not(.mention-target-pane)::before,
+  .pane.claude-permission:not(.broadcast-selected):not(.mention-target-pane)::before,
+  .pane.claude-input-needed:not(.broadcast-selected):not(.mention-target-pane)::before,
+  .pane.claude-question:not(.broadcast-selected):not(.mention-target-pane)::before {
+    animation: none;
   }
 }
 
@@ -2697,11 +2768,12 @@ body.hide-pane-new-tab .pane-new-tab {
   padding: 0;
   width: 42px;
   height: 42px;
-  background: rgba(var(--surface-2), 0.95);
+  /* Opaque rather than 95% over a backdrop blur: the toast animates
+     continuously, and a blurred backdrop under an animating element is
+     recomputed every frame. At 95% the blur showed through as a 5% tint. */
+  background: rgb(var(--surface-2));
   border: 1px solid rgba(var(--accent-rgb), 0.2);
   border-radius: 12px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   box-shadow:
     0 4px 16px rgba(var(--sink-rgb), 0.4),
     inset 0 1px 0 var(--ink-05);
@@ -2721,7 +2793,10 @@ body.hide-pane-new-tab .pane-new-tab {
   opacity: 1;
   transform: translateX(0);
   animation: notification-glow 2.6s ease-in-out infinite, notification-nudge 3.2s ease-in-out infinite;
-  animation-delay: 0.4s, 1.3s;
+  /* Chrome runs this pair on the main thread, every frame, when they start
+     with positive delays. The negative delays keep the old 0.4s/1.3s rhythm
+     from the second cycle on, and let the compositor run them. */
+  animation-delay: -2.2s, -1.9s;
 }
 
 .notification-toast.visible:hover {
@@ -3000,15 +3075,25 @@ body.hide-pane-new-tab .pane-new-tab {
 .notification-toast.visible.state-question,
 .notification-toast.visible.state-inputNeeded {
   animation: notification-glow 2.6s ease-in-out infinite, notification-nudge 3.2s ease-in-out infinite, notification-entry-shake 0.4s ease-out;
-  animation-delay: 0.4s, 1.3s, 0s;
+  animation-delay: -2.2s, -1.9s, 0s;
 }
 
+/* On translate, not transform: a second transform animation next to the
+   nudge keeps both off the compositor. */
 @keyframes notification-entry-shake {
-  0% { transform: translateX(0); }
-  25% { transform: translateX(-2px); }
-  50% { transform: translateX(2px); }
-  75% { transform: translateX(-1px); }
-  100% { transform: translateX(0); }
+  0% { translate: 0; }
+  25% { translate: -2px; }
+  50% { translate: 2px; }
+  75% { translate: -1px; }
+  100% { translate: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No pulsing or shaking; the state colour and border still mark it.
+     !important to override the escalated styles, which use it. */
+  .notification-toast.visible {
+    animation: none !important;
+  }
 }
 
 /* === Toast Tooltip (right-click hint) === */

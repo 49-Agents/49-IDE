@@ -205,17 +205,19 @@
       background: #1c1c22; color: #fff; font-size: 11px; text-align: center;
     }
 
-    /* ═══ Claude backlights, cheap version ═══
-       styles.css animates box-shadow with 40–80px blur radii on an infinite
-       loop. Every frame of that is a full repaint of the pane plus its glow
-       footprint, and the tour puts three or four of them on screen at once —
-       which is where the stutter came from.
+    /* ═══ Claude backlights, tour version ═══
+       styles.css used to animate box-shadow with 40–80px blur radii on an
+       infinite loop, a full repaint of the pane plus its glow footprint every
+       frame, with three or four of them on screen at once in the tour.
 
        Inside the tour the pulse is driven by a pseudo-element that only
        animates opacity, so it composites on the GPU and never repaints. The
        static shadow underneath still comes from styles.css, so the panes look
-       the same; only the pulsing is different. */
+       the same; only the pulsing is different. styles.css now pulses its own
+       ::before layer the same way; it is switched off here so the tour's
+       pulse is the only one. */
     #canvas .pane[class*="claude-"] { animation: none !important; }
+    #canvas .pane[class*="claude-"]::before { display: none; }
 
     #canvas .pane.claude-working::after,
     #canvas .pane.claude-permission::after,

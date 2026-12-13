@@ -11,74 +11,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <script>
+    // Paint the app's theme before first render, same preference as index.html.
+    // If storage is unavailable, follow the OS rather than forcing dark.
+    (function () {
+      var pref = 'system';
+      try { pref = localStorage.getItem('tc-app-theme') || 'system'; } catch (e) {}
+      var dark = pref === 'dark' || (pref !== 'light' &&
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="standalone.css">
   <style>
-    *, *::before, *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
-
-    body {
-      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background-color: #050d18;
-      color: #c0c8d8;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Subtle animated grid background */
-    body::before {
-      content: '';
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-image:
-        linear-gradient(rgba(218, 119, 86, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(218, 119, 86, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Radial glow behind the card */
-    body::after {
-      content: '';
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle, rgba(218, 119, 86, 0.08) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
     .login-card {
-      position: relative;
-      z-index: 1;
-      width: 100%;
       max-width: 420px;
-      padding: 48px 40px;
-      background: rgba(10, 18, 30, 0.85);
-      border: 1px solid rgba(218, 119, 86, 0.15);
-      border-radius: 16px;
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.5),
-        0 0 0 1px rgba(218, 119, 86, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.03);
       text-align: center;
     }
 
@@ -110,52 +57,46 @@
       font-weight: 200;
       font-size: 28px;
       letter-spacing: 0.5px;
-      color: #e8ecf4;
+      color: var(--text-bright);
       margin-bottom: 8px;
     }
 
     .app-name span {
       font-weight: 400;
-      color: #da7756;
+      color: var(--accent-hex);
     }
 
     .tagline {
       font-family: 'JetBrains Mono', monospace;
       font-weight: 300;
       font-size: 13px;
-      color: #5a6578;
+      color: var(--text-muted);
       letter-spacing: 0.3px;
       margin-bottom: 40px;
     }
 
+    /* Provider buttons: neutral in both themes so the GitHub mark and the
+       Google "G" keep their own colours. On the light page they become a
+       white button with a visible outline, as both providers' guidelines
+       show for light backgrounds. */
     .oauth-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
       gap: 12px;
       width: 100%;
-      padding: 14px 24px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      color: #e8ecf4;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 15px;
-      font-weight: 400;
-      text-decoration: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      background: var(--ink-06);
+      border-color: var(--ink-10);
+      color: var(--text-bright);
     }
 
     .oauth-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(218, 119, 86, 0.4);
-      box-shadow: 0 4px 20px rgba(218, 119, 86, 0.15);
+      background: var(--ink-10);
+      border-color: rgba(var(--accent-rgb), 0.4);
+      box-shadow: 0 4px 20px rgba(var(--accent-rgb), 0.15);
       transform: translateY(-1px);
     }
 
-    .oauth-btn:active {
-      transform: translateY(0);
+    :where(:root[data-theme="light"]) .oauth-btn {
+      background: var(--surface-raised);
+      border-color: var(--ink-40);
     }
 
     .oauth-btn svg {
@@ -168,12 +109,30 @@
       margin-top: 12px;
     }
 
+    .oauth-btn.guest-btn {
+      background: transparent;
+      border-color: var(--ink-06);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .oauth-btn.guest-btn:hover {
+      color: var(--accent-hex);
+      border-color: rgba(var(--accent-rgb), 0.25);
+      background: rgba(var(--accent-rgb), 0.05);
+      box-shadow: none;
+    }
+
+    :where(:root[data-theme="light"]) .oauth-btn.guest-btn {
+      border-color: var(--ink-40);
+    }
+
     .divider {
       display: flex;
       align-items: center;
       margin: 16px 0;
       gap: 12px;
-      color: #3a4455;
+      color: var(--text-muted);
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       font-weight: 300;
@@ -184,13 +143,13 @@
       content: '';
       flex: 1;
       height: 1px;
-      background: rgba(255, 255, 255, 0.06);
+      background: var(--ink-06);
     }
 
     .footer-text {
       margin-top: 32px;
       font-size: 11px;
-      color: #3a4455;
+      color: var(--text-muted);
       font-family: 'JetBrains Mono', monospace;
       font-weight: 300;
     }
@@ -200,7 +159,7 @@
       display: inline-block;
       width: 2px;
       height: 14px;
-      background: #da7756;
+      background: var(--accent-hex);
       margin-left: 2px;
       vertical-align: middle;
       animation: blink 1s step-end infinite;
@@ -211,21 +170,49 @@
       50% { opacity: 0; }
     }
 
+    .tutorial-link {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      margin-top: 20px;
+      padding: 8px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+      text-decoration: none;
+      border: 1px solid var(--ink-08);
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .tutorial-link:hover {
+      color: var(--text-primary);
+      border-color: rgba(var(--accent-rgb), 0.3);
+      background: rgba(var(--accent-rgb), 0.05);
+    }
+
+    :where(:root[data-theme="light"]) .tutorial-link {
+      border-color: var(--ink-40);
+    }
+
     /* Responsive */
     @media (max-width: 480px) {
-      .login-card {
-        margin: 16px;
-        padding: 36px 28px;
-      }
-
       .app-name {
         font-size: 24px;
+      }
+
+      /* Bring the tour link up to a thumb-sized target. */
+      .tutorial-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
       }
     }
   </style>
 </head>
 <body>
-  <div class="login-card">
+  <div class="card login-card">
     <div class="logo">
       <div class="logo-icon">
         <svg viewBox="0 0 401.25 474.75" preserveAspectRatio="xMidYMid meet">
@@ -255,7 +242,7 @@
     </div>
 
     <div id="oauth-section">
-      <a href="/auth/github" class="oauth-btn">
+      <a href="/auth/github" class="btn oauth-btn">
         <svg viewBox="0 0 24 24">
           <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
         </svg>
@@ -264,7 +251,7 @@
 
       <div class="divider">or</div>
 
-      <a href="/auth/google" class="oauth-btn">
+      <a href="/auth/google" class="btn oauth-btn">
         <svg viewBox="0 0 24 24" width="22" height="22">
           <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
           <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -276,7 +263,7 @@
 
       <div class="divider">or</div>
 
-      <button id="guest-btn" class="oauth-btn guest-btn" style="display:none;">
+      <button id="guest-btn" class="btn oauth-btn guest-btn" style="display:none;">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
           <circle cx="12" cy="7" r="4"/>
@@ -292,42 +279,6 @@
 
   <a href="/tutorial" class="tutorial-link">Take the Interactive Tour</a>
 
-  <style>
-    .tutorial-link {
-      position: relative;
-      z-index: 1;
-      display: inline-block;
-      margin-top: 20px;
-      padding: 8px 20px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.35);
-      text-decoration: none;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      transition: all 0.2s ease;
-    }
-    .tutorial-link:hover {
-      color: rgba(255, 255, 255, 0.6);
-      border-color: rgba(218, 119, 86, 0.3);
-      background: rgba(218, 119, 86, 0.05);
-    }
-  </style>
-  <style>
-    .guest-btn {
-      background: transparent !important;
-      border-color: rgba(255, 255, 255, 0.06) !important;
-      color: #5a6578 !important;
-      font-size: 13px !important;
-    }
-    .guest-btn:hover {
-      color: #da7756 !important;
-      border-color: rgba(218, 119, 86, 0.25) !important;
-      background: rgba(218, 119, 86, 0.05) !important;
-      box-shadow: none !important;
-    }
-  </style>
   <script>
     (function() {
       fetch('/api/auth/mode').then(function(r) { return r.json(); }).then(function(data) {

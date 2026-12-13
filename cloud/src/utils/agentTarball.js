@@ -5,12 +5,15 @@
  * is gitignored, so a fresh clone or a new worktree has no copy and the
  * installer 404s. Rather than expecting everyone to remember the tar command,
  * the server builds it on startup when it is missing or older than the agent
- * sources, and prunes builds it has not needed for a while.
+ * sources, and prunes builds it has not needed for a while. Its SHA-256 is
+ * computed from the built file and served at /dl/49-agent.tar.gz.sha256 for the
+ * agent updater to verify against.
  */
 
 import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'fs';
 import { join, resolve } from 'path';
 import { spawnSync } from 'child_process';
+import { getFileDigest } from './fileDigest.js';
 
 const TARBALL_NAME = '49-agent.tar.gz';
 
@@ -73,6 +76,18 @@ function pruneStaleTarballs(dlDir) {
 }
 
 /**
+ * Compute the tarball's digest now, so the first update check does not wait
+ * on it, and log it so the value being published is on record. The checksum
+ * route recomputes it if the file changes later.
+ */
+function publishDigest(tarballPath) {
+  getFileDigest(tarballPath).then(
+    (digest) => console.log(`[cloud] Agent tarball sha256: ${digest}`),
+    (err) => console.warn('[cloud] Could not hash agent tarball:', err.message),
+  );
+}
+
+/**
  * Ensure /dl/49-agent.tar.gz exists and is at least as new as the agent
  * sources. Returns the tarball path, or null if it could not be built.
  *
@@ -85,7 +100,9 @@ export function ensureAgentTarball(repoRoot, dlDir) {
 
   if (!existsSync(agentDir)) {
     // Deployments that ship only the cloud half have nothing to build from.
-    return existsSync(tarballPath) ? tarballPath : null;
+    if (!existsSync(tarballPath)) return null;
+    publishDigest(tarballPath);
+    return tarballPath;
   }
 
   mkdirSync(dlDir, { recursive: true });
@@ -93,6 +110,7 @@ export function ensureAgentTarball(repoRoot, dlDir) {
 
   const tarballMtime = existsSync(tarballPath) ? statSync(tarballPath).mtimeMs : 0;
   if (tarballMtime && tarballMtime >= newestSourceMtime(agentDir)) {
+    publishDigest(tarballPath);
     return tarballPath;
   }
 
@@ -105,9 +123,12 @@ export function ensureAgentTarball(repoRoot, dlDir) {
 
   if (result.status !== 0) {
     console.warn('[cloud] Could not build agent tarball:', result.stderr?.trim() || 'tar failed');
-    return existsSync(tarballPath) ? tarballPath : null;
+    if (!existsSync(tarballPath)) return null;
+    publishDigest(tarballPath);
+    return tarballPath;
   }
 
   console.log('[cloud] Agent tarball ready at /dl/' + TARBALL_NAME);
+  publishDigest(tarballPath);
   return tarballPath;
 }

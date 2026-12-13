@@ -1,15 +1,20 @@
 /**
  * Agent Self-Updater
  *
- * Downloads the latest agent tarball from the cloud server, backs up
- * the current installation, extracts the new version, and exits so
- * systemd (or equivalent) can restart the process.
+ * Downloads the latest agent tarball from the cloud server, checks it
+ * against the SHA-256 the server publishes next to it, backs up the
+ * current installation, extracts the new version, and exits so systemd
+ * (or equivalent) can restart the process.
  */
 
-import { spawnSync } from 'child_process';
-import { existsSync, mkdirSync, rmSync, renameSync, writeFileSync, unlinkSync } from 'fs';
+import { execFile, spawnSync } from 'child_process';
+import { createHash } from 'crypto';
+import { createReadStream, existsSync, mkdirSync, rmSync, renameSync, writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
+import { promisify } from 'util';
 import { config } from './config.js';
+
+const execFileAsync = promisify(execFile);
 
 // Hostnames for which a plain-HTTP update download is acceptable.
 //
@@ -53,6 +58,116 @@ export function isPrivateHost(hostname) {
 }
 
 /**
+ * Parse the body of a sha256sum-style checksum file ("<hex>  <name>") and
+ * return the digest in lowercase. Strict on purpose: anything that is not a
+ * 64-character hex digest as the first token (an empty body, an HTML error
+ * page, a truncated value) is an error, never "no checksum".
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+export function parseChecksum(text) {
+  const match = /^([0-9a-fA-F]{64})(?=\s|$)/.exec(typeof text === 'string' ? text : '');
+  if (!match) {
+    const shown = JSON.stringify(String(text ?? '').slice(0, 80));
+    throw new Error(`expected a 64-character hex SHA-256, got ${shown}`);
+  }
+  return match[1].toLowerCase();
+}
+
+/**
+ * Stream a file through SHA-256 and return the lowercase hex digest.
+ *
+ * @param {string} filePath
+ * @returns {Promise<string>}
+ */
+export function sha256File(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256');
+    const stream = createReadStream(filePath);
+    stream.on('error', reject);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
+// Refuse to fetch update files over plain HTTP from a public host: the tarball
+// is extracted and executed, so a network attacker who can rewrite it owns the
+// machine. Private and loopback hosts are exempt — see isPrivateHost.
+function assertUpdateUrlAllowed(url) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' && !isPrivateHost(parsed.hostname)) {
+    throw new Error(
+      `Update downloads require HTTPS for public servers; got ${parsed.protocol}//${parsed.host}`,
+    );
+  }
+}
+
+function curlError(err) {
+  if (err.killed) return 'timed out';
+  return err.stderr?.toString().trim() || err.message || 'unknown error';
+}
+
+/**
+ * Download the update tarball to tarballPath and verify it against the
+ * SHA-256 published at `${downloadUrl}.sha256`. Throws, leaving nothing
+ * installed, if the checksum cannot be fetched, is malformed, or does not
+ * match. There is deliberately no way to skip the check.
+ *
+ * The digest comes from the same server as the tarball, so this catches
+ * truncated or corrupted downloads and any change to the tarball that does
+ * not also rewrite the checksum response. It does not authenticate the
+ * server itself.
+ *
+ * @param {object} options
+ * @param {string} options.downloadUrl - URL of 49-agent.tar.gz
+ * @param {string} options.tarballPath - Where to save it
+ * @returns {Promise<string>} the verified digest
+ */
+export async function downloadAndVerify({ downloadUrl, tarballPath }) {
+  const checksumUrl = `${downloadUrl}.sha256`;
+  assertUpdateUrlAllowed(downloadUrl);
+  assertUpdateUrlAllowed(checksumUrl);
+
+  // No -L: both files are served directly by the cloud, so a redirect would
+  // only ever be taking the download somewhere unintended. Run asynchronously
+  // so the agent keeps serving its connection while the download runs.
+  try {
+    await execFileAsync('curl', ['-fsS', downloadUrl, '-o', tarballPath], { timeout: 60000 });
+  } catch (err) {
+    throw new Error(`Download failed: ${curlError(err)}`);
+  }
+
+  let checksumText;
+  try {
+    const { stdout } = await execFileAsync('curl', ['-fsS', checksumUrl], {
+      timeout: 30000,
+      maxBuffer: 64 * 1024,
+    });
+    checksumText = stdout.toString();
+  } catch (err) {
+    throw new Error(
+      `Update checksum unavailable from ${checksumUrl} (${curlError(err)}); refusing to install an unverified update`,
+    );
+  }
+
+  let expected;
+  try {
+    expected = parseChecksum(checksumText);
+  } catch (err) {
+    throw new Error(`Update checksum from ${checksumUrl} is malformed: ${err.message}`);
+  }
+
+  const actual = await sha256File(tarballPath);
+  if (actual !== expected) {
+    throw new Error(
+      `Update tarball failed checksum verification: expected sha256 ${expected}, got ${actual}; refusing to install`,
+    );
+  }
+  return actual;
+}
+
+/**
  * Perform the self-update.
  *
  * @param {Function} sendProgress - function(status) to report progress
@@ -77,32 +192,19 @@ export async function performUpdate(sendProgress) {
   writeFileSync(lockFile, Date.now().toString());
 
   try {
-    // 1. Download
+    // 1. Download and verify against the published checksum. Nothing is
+    // extracted or moved until this succeeds.
     sendProgress('downloading');
     mkdirSync(updateDir, { recursive: true });
     console.log(`[Updater] Downloading from ${downloadUrl}...`);
-    // Refuse to fetch the tarball over plain HTTP from a public host: it is
-    // extracted and executed, so a network attacker who can rewrite it owns the
-    // machine. Private and loopback hosts are exempt — see isPrivateHost.
-    const parsedDownloadUrl = new URL(downloadUrl);
-    if (parsedDownloadUrl.protocol !== 'https:' && !isPrivateHost(parsedDownloadUrl.hostname)) {
-      throw new Error(
-        `Update downloads require HTTPS for public servers; got ${parsedDownloadUrl.protocol}//${parsedDownloadUrl.host}`,
-      );
-    }
-    // No -L: the tarball is served directly by the cloud (res.sendFile), so a
-    // redirect would only ever be taking the download somewhere unintended.
-    const result = spawnSync('curl', ['-fsS', downloadUrl, '-o', tarballPath], {
-      timeout: 60000,
-    });
-    if (result.status !== 0) {
-      throw new Error(`Download failed: ${result.stderr?.toString() || 'unknown error'}`);
-    }
+    const digest = await downloadAndVerify({ downloadUrl, tarballPath });
+    console.log(`[Updater] Tarball verified (sha256 ${digest})`);
 
     // 2. Install
     sendProgress('installing');
 
-    // Extract to temp dir first to verify integrity
+    // Extract to a temp dir first, so a broken archive never touches the
+    // live install
     const extractDir = join(updateDir, 'extracted');
     mkdirSync(extractDir, { recursive: true });
     const extractResult = spawnSync('tar', ['xzf', tarballPath, '-C', extractDir], {
@@ -112,7 +214,8 @@ export async function performUpdate(sendProgress) {
       throw new Error(`Extraction failed: ${extractResult.stderr?.toString() || 'unknown error'}`);
     }
 
-    // Verify the extracted content has the expected structure
+    // Check the archive has the layout we expect (a structure check, not an
+    // integrity one: integrity was checked against the digest above)
     const newAgentDir = join(extractDir, 'agent');
     if (!existsSync(join(newAgentDir, 'package.json'))) {
       throw new Error('Invalid tarball: missing agent/package.json');

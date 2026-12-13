@@ -87,8 +87,12 @@ app.use(
           "https://cdnjs.cloudflare.com",
           "https://cdn.jsdelivr.net",
         ],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
-        fontSrc: ["'self'", "https://cdnjs.cloudflare.com", "data:"],
+        // Every page links its typefaces from Google Fonts: the stylesheet comes
+        // from fonts.googleapis.com and the font files it names from
+        // fonts.gstatic.com, so both hosts have to be allowed or the UI face and
+        // every terminal font in Settings silently fall back to system fonts.
+        styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://cdnjs.cloudflare.com", "https://fonts.gstatic.com", "data:"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         connectSrc: ["'self'", "ws:", "wss:"],
         workerSrc: ["'self'", "blob:"],  // Monaco web workers

@@ -116,6 +116,14 @@
   --ink-85: rgba(var(--ink-rgb), 0.85);
   --ink-90: rgba(var(--ink-rgb), 0.9);
   --ink-95: rgba(var(--ink-rgb), 0.95);
+
+  /* Keyboard focus ring. The accent measures 4.4:1 or better against the
+     canvas, dialogs, panes and toolbars in both themes, so one value serves
+     both; the offset leaves a gap of the underlying surface so the ring
+     still reads around accent-filled buttons. */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 3px;
+  --focus-ring-color: var(--accent-hex);
 }
 
 :root[data-theme="light"] {
@@ -212,6 +220,71 @@ html, body {
   font-weight: 200;
   background-color: var(--canvas);
   touch-action: none;
+}
+
+/* Keyboard focus ring. :focus-visible keeps it off mouse clicks on buttons.
+   Kept at (near) zero specificity so a component can still adjust it (an
+   inset ring inside a clipping container). The terminal and the Monaco
+   code and note editors are left out: focus there is the caret and the
+   pane's focused state. An outline rather than a box-shadow, so it survives
+   forced-colors mode.
+   Width, colour and offset are set at rest and only the discrete
+   outline-style flips on focus: many controls carry `transition: all`,
+   which would otherwise animate the ring in from the default outline. */
+:where(
+  button, a[href], input, select, textarea, summary,
+  [tabindex]:not([tabindex="-1"]), [role="button"], [role="menuitem"], [role="tab"]
+):not(:where(.xterm *, .monaco-editor *)) {
+  outline-width: var(--focus-ring-width);
+  outline-color: var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+:where(
+  button, a[href], input, select, textarea, summary,
+  [tabindex]:not([tabindex="-1"]), [role="button"], [role="menuitem"], [role="tab"]
+):not(:where(.xterm *, .monaco-editor *)):focus-visible {
+  outline-style: solid;
+}
+
+/* Menu rows fill the menu's width, so an outset ring lands on the menu's own
+   border; draw it inside the row instead. */
+.pane-menu .menu-item {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/* Pane headers leave 2-4px around their controls and the pane clips its
+   overflow, so an outset ring is cut off at the pane edge. */
+.pane-header :is(button, input) {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/* Settings switches: the checkbox is zero-size and transparent, so the ring
+   moves to the visible track that follows it. */
+#settings-modal label > input[type="checkbox"]:focus-visible {
+  outline-style: none;
+}
+#settings-modal label > input[type="checkbox"] + span {
+  outline-width: var(--focus-ring-width);
+  outline-color: var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+#settings-modal label > input[type="checkbox"]:focus-visible + span {
+  outline-style: solid;
+}
+
+/* The Settings dialog scrolls. Focus scrolls a control only just into view,
+   leaving its ring cut off at the dialog edge; the margin keeps the ring
+   (and, for a switch, the 22px track below its zero-size checkbox) in view. */
+#settings-modal :is(button, input, select, textarea) {
+  scroll-margin-block: 32px;
+}
+
+/* These text fields are built in JS with an inline outline:none, which only
+   !important can outrank from here. */
+:is(#settings-theme-search, #settings-font-search, .hud-device-name-input,
+    .new-file-input-row input):focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color) !important;
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* Unified scrollbar style — matches terminal pane scrollbars */
@@ -575,7 +648,6 @@ body.minimap-hidden #controls {
   font-weight: 400;
   padding: 2px 6px;
   text-align: center;
-  outline: none;
   z-index: 10;
 }
 .pane-name-input:focus {
@@ -2360,7 +2432,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
-  outline: none;
   width: 100px;
   font-family: inherit;
   letter-spacing: 0.02em;
@@ -3833,7 +3904,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 11px;
   padding: 8px 10px;
   resize: none;
-  outline: none;
   transition: border-color 0.2s ease;
   box-sizing: border-box;
 }
@@ -4049,7 +4119,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 11px;
   padding: 8px 10px;
   resize: none;
-  outline: none;
   transition: border-color 0.2s ease;
   box-sizing: border-box;
 }
@@ -4852,7 +4921,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: 0.917em;
   font-family: "JetBrains Mono", "Fira Code", monospace;
   color: var(--text-primary);
-  outline: none;
   transition: border-color 0.15s ease;
   box-sizing: border-box;
 }
@@ -4901,7 +4969,6 @@ body.hide-pane-new-tab .pane-new-tab {
   color: var(--ink-90);
   font-size: 12px;
   font-family: inherit;
-  outline: none;
 }
 
 .beads-create-title:focus {
@@ -5468,7 +5535,6 @@ body.hide-pane-new-tab .pane-new-tab {
   font-size: inherit;
   padding: 1px 4px;
   border-radius: 3px;
-  outline: none;
   width: 60%;
 }
 
@@ -6518,7 +6584,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-family: 'Montserrat', sans-serif;
-  outline: none;
   width: 150px;
 }
 
@@ -6626,7 +6691,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   font-weight: 600;
   color: rgba(var(--accent-rgb), 0.9);
   font-family: 'Montserrat', sans-serif;
-  outline: none;
   width: 80px;
   text-align: center;
 }
@@ -6875,7 +6939,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   color: var(--text-primary);
   font-size: 13px;
   font-family: inherit;
-  outline: none;
   box-sizing: border-box;
 }
 
@@ -7396,7 +7459,6 @@ body.cursor-suppressed .pane { pointer-events: none !important; }
   color: var(--text-primary);
   font-family: 'JetBrains Mono', monospace;
   font-size: 14px;
-  outline: none;
   transition: border-color 0.2s ease;
 }
 

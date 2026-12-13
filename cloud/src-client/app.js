@@ -1723,7 +1723,7 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
       // Immediate rather than debounced: a user who closes the tab right after
       // the terminal appears must not be handed a second one next load.
       savePrefsToCloud({ starterTerminalCreated: true }, { immediate: true });
-      telemetry.track('feature.starter_terminal_created');
+      _telemetry.track('feature.starter_terminal_created');
     } finally {
       starterTerminalPending = false;
     }

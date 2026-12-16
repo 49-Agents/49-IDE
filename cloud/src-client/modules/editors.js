@@ -17,6 +17,7 @@ import { getCurrentTerminalFont } from './settings.js';
 import { agentRequest, sendWs } from './ws-transport.js';
 import { fitsInRelay, jsonByteLength, formatBytes, RELAY_BUDGET_BYTES } from './payload-budget.js';
 import { chooseScrollAction } from './scroll-routing.js';
+import { createPoll } from './poll.js';
 
 const TERMINAL_THEMES = window.TERMINAL_THEMES || {};
 
@@ -337,22 +338,23 @@ export function setupFileEditorListeners(paneEl, paneData) {
     }
   }
 
-  // Refresh every 1s if pane is focused, every 30s otherwise
-  let refreshInterval = setInterval(doRefresh, 30000);
+  // Refresh every 1s if pane is focused, every 30s otherwise, and not at all
+  // while the tab is hidden. One poll handle for both rates, so cleanup
+  // always stops the timer that is actually running.
+  const refreshPoll = createPoll(doRefresh, 30000);
   const labelInterval = setInterval(updateRefreshedLabel, 1000);
 
   function setRefreshRate(focused) {
-    clearInterval(refreshInterval);
-    refreshInterval = setInterval(doRefresh, focused ? 1000 : 30000);
-    if (focused) doRefresh();
+    refreshPoll.setInterval(focused ? 1000 : 30000);
+    if (focused) refreshPoll.runNow();
   }
 
   monacoEditor.onDidFocusEditorText(() => setRefreshRate(true));
   monacoEditor.onDidBlurEditorText(() => setRefreshRate(false));
 
-  // Store intervals for cleanup
+  // Store timers for cleanup
   if (editorInfo) {
-    editorInfo.refreshInterval = refreshInterval;
+    editorInfo.refreshPoll = refreshPoll;
     editorInfo.labelInterval = labelInterval;
     editorInfo._setRefreshRate = setRefreshRate;
   }

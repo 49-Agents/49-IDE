@@ -1345,9 +1345,7 @@ export async function deletePane(paneId) {
         }
       }
       // Stop auto-refresh and label update
-      if (editorInfo?.refreshInterval) {
-        clearInterval(editorInfo.refreshInterval);
-      }
+      editorInfo?.refreshPoll?.stop();
       if (editorInfo?.labelInterval) {
         clearInterval(editorInfo.labelInterval);
       }
@@ -1375,10 +1373,7 @@ export async function deletePane(paneId) {
       agentRequest('DELETE', `/api/notes/${paneId}`, null, pane?.agentId).catch(() => {});
     } else if (paneType === 'git-graph') {
       // Stop auto-refresh
-      const ggInfo = _ctx.gitGraphPanes.get(paneId);
-      if (ggInfo?.refreshInterval) {
-        clearInterval(ggInfo.refreshInterval);
-      }
+      _ctx.gitGraphPanes.get(paneId)?.poll?.stop();
       _ctx.gitGraphPanes.delete(paneId);
       // Delete from server (best-effort — agent may be offline)
       agentRequest('DELETE', `/api/git-graphs/${paneId}`, null, pane?.agentId).catch(() => {});
@@ -1386,15 +1381,11 @@ export async function deletePane(paneId) {
       agentRequest('DELETE', `/api/iframes/${paneId}`, null, pane?.agentId).catch(() => {});
     } else if (paneType === 'beads') {
       // Stop auto-refresh
-      const bInfo = _ctx.beadsPanes.get(paneId);
-      if (bInfo?.refreshInterval) {
-        clearInterval(bInfo.refreshInterval);
-      }
+      _ctx.beadsPanes.get(paneId)?.poll?.stop();
       _ctx.beadsPanes.delete(paneId);
       agentRequest('DELETE', `/api/beads-panes/${paneId}`, null, pane?.agentId).catch(() => {});
     } else if (paneType === 'folder') {
-      const fpInfo = _ctx.folderPanes.get(paneId);
-      if (fpInfo?.refreshInterval) clearInterval(fpInfo.refreshInterval);
+      _ctx.folderPanes.get(paneId)?.poll?.stop();
       _ctx.folderPanes.delete(paneId);
       agentRequest('DELETE', `/api/folder-panes/${paneId}`, null, pane?.agentId).catch(() => {});
     } else if (paneType === 'conversations') {

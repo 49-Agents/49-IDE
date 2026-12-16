@@ -4,6 +4,7 @@
 import { escapeHtml } from './utils.js';
 import { ICON_GIT_GRAPH } from './constants.js';
 import { clearPaneRefresh } from './pane-refresh.js';
+import { createPoll } from './poll.js';
 
 let _ctx = null;
 
@@ -126,8 +127,10 @@ function setupGitGraphListeners(paneEl, paneData) {
   graphOutput.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
   graphOutput.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
 
-  const refreshInterval = setInterval(() => fetchGitGraphData(paneEl, paneData), 5000);
-  _ctx.gitGraphPanes.set(paneData.id, { refreshInterval });
+  // The graph is only drawn into this pane, so there is nothing to keep fresh
+  // while the tab is hidden or the pane is off screen.
+  const poll = createPoll(() => fetchGitGraphData(paneEl, paneData), 5000, { inViewOf: paneEl });
+  _ctx.gitGraphPanes.set(paneData.id, { poll });
 }
 
 // ── mhutchie-style path-tracing layout ──

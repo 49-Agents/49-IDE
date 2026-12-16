@@ -61,13 +61,13 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
   // === Placement Mode State ===
   // placementMode -> modules/placement.js
 
-  // Git graph panes map (paneId -> { refreshInterval })
+  // Git graph panes map (paneId -> { poll }, see modules/poll.js)
   const gitGraphPanes = new Map();
 
-  // Beads panes map (paneId -> { refreshInterval })
+  // Beads panes map (paneId -> { poll }, see modules/poll.js)
   const beadsPanes = new Map();
 
-  // Folder panes map (paneId -> { refreshInterval })
+  // Folder panes map (paneId -> { poll }, see modules/poll.js)
   const folderPanes = new Map();
 
   // Tab groups: panes sharing a tabGroupId appear as tabs in one window.

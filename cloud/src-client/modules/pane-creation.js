@@ -339,6 +339,8 @@ export function createCustomSelect(options, defaultValue, onChange) {
     // Close on Escape
     escHandler = (ev) => {
       if (ev.key === 'Escape') {
+        // Claim the key so a dialog around this select (Settings) stays open
+        ev.preventDefault();
         closePanel();
       }
     };

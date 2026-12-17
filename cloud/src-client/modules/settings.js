@@ -9,6 +9,9 @@
 import { APP_VERSION, TERMINAL_FONTS, CANVAS_BACKGROUNDS, APP_THEMES } from './constants.js';
 import { getTerminalFontFamily } from './utils.js';
 import { setSoundEnabled as _setSoundEnabled } from './sounds.js';
+import { resolveTerminalTheme } from './terminal-theme.js';
+import { isLocalMode } from './agent-ui.js';
+import { accountCardHtml } from './account-card.js';
 
 let _ctx = null;
 
@@ -106,6 +109,10 @@ export function setAppTheme(pref) {
   // choice on the next load without waiting for /api/preferences.
   try { localStorage.setItem('tc-app-theme', currentAppTheme); } catch (e) {}
   setCanvasBackground(currentCanvasBg);
+  // Terminal colours are resolved against the app theme, so open terminals
+  // have to be repainted when it flips. Nothing to do before init wires _ctx:
+  // no terminal exists yet, and each one resolves its own theme on creation.
+  if (_ctx) _ctx.applyTerminalTheme(_ctx.getCurrentTerminalTheme());
 }
 
 // Following the OS means tracking it for the whole session, not just at boot.
@@ -254,7 +261,11 @@ export function showSettingsModal() {
   dialog.style.cssText = 'background:var(--surface-solid);border:1px solid rgba(var(--accent-rgb),0.3);border-radius:12px;padding:24px;max-width:400px;width:90%;color:var(--text-primary);font-family:Montserrat,sans-serif;max-height:80vh;overflow-y:auto;';
 
   // Current theme/font info for collapsed preview
-  const curTheme = TERMINAL_THEMES[currentTerminalTheme] || TERMINAL_THEMES.default || {};
+  // Swatches show the palette a terminal would actually get, which for
+  // Default depends on the app theme.
+  const shownTheme = (key) => resolveTerminalTheme(
+    TERMINAL_THEMES, key, document.documentElement.getAttribute('data-theme')).theme;
+  const curTheme = shownTheme(currentTerminalTheme);
   const curThemeDots = [curTheme.red, curTheme.green, curTheme.blue, curTheme.yellow, curTheme.magenta, curTheme.cyan].filter(Boolean)
     .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');
 
@@ -264,16 +275,7 @@ export function showSettingsModal() {
       <button id="settings-close-btn" style="background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:4px 8px;border-radius:4px;line-height:1;">&times;</button>
     </div>
 
-    <div style="background:var(--ink-03);border:1px solid var(--ink-06);border-radius:8px;padding:14px;margin-bottom:16px;">
-      <div style="display:flex;align-items:center;gap:12px;">
-        ${user.avatar ? `<img src="${user.avatar}" style="width:40px;height:40px;border-radius:50%;border:1px solid var(--ink-10);" alt="">` : '<div style="width:40px;height:40px;border-radius:50%;background:rgba(var(--accent-rgb),0.3);display:flex;align-items:center;justify-content:center;font-size:18px;">U</div>'}
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${user.name || 'User'}</div>
-          <div style="font-size:12px;color:var(--text-muted);">@${user.login || 'unknown'} &middot; <span style="color:${user.tier === 'poweruser' ? '#e0a0ff' : user.tier === 'pro' ? 'var(--status-ok)' : user.tier === 'team' ? 'var(--status-info)' : 'var(--text-muted)'};text-transform:uppercase;font-size:10px;letter-spacing:0.5px;">${user.tier || 'free'}</span></div>
-        </div>
-        <button id="settings-logout-btn" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:var(--status-danger);font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;font-family:inherit;white-space:nowrap;">Logout</button>
-      </div>
-    </div>
+    ${accountCardHtml({ localMode: isLocalMode(), user })}
 
     <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(var(--ink-rgb),0.06);">
       <div>
@@ -465,8 +467,9 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
   const escHandler = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escHandler); } };
   document.addEventListener('keydown', escHandler);
 
-  // Logout
-  document.getElementById('settings-logout-btn').addEventListener('click', async () => {
+  // Logout (hosted only: the local-mode account card has no button)
+  const logoutBtn = document.getElementById('settings-logout-btn');
+  if (logoutBtn) logoutBtn.addEventListener('click', async () => {
     try { await fetch('/auth/logout', { method: 'POST', credentials: 'include' }); } catch(e) {}
     window.location.href = '/login';
   });
@@ -486,6 +489,13 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
       b.style.background = on ? 'rgba(var(--accent-rgb),0.9)' : 'transparent';
       b.style.color = on ? 'var(--on-accent)' : 'var(--text-muted)';
     });
+    // The terminal theme swatches follow the app theme (Default changes
+    // palette), so refresh the ones already on screen.
+    const t = shownTheme(_ctx.getCurrentTerminalTheme());
+    const headerDots = document.getElementById('settings-theme-header').querySelector('div:last-child > span');
+    if (headerDots) headerDots.innerHTML = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
+      .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');
+    if (themeBody.style.display !== 'none') renderThemeList(themeSearch.value);
     savePrefsToCloud({ appTheme: choice });
   });
 
@@ -660,7 +670,8 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
   function renderThemeList(filter) {
     const f = (filter || '').toLowerCase();
     let html = '';
-    for (const [key, t] of Object.entries(TERMINAL_THEMES)) {
+    for (const key of Object.keys(TERMINAL_THEMES)) {
+      const t = shownTheme(key);
       if (f && !t.name.toLowerCase().includes(f) && !key.includes(f)) continue;
       const isSel = key === _ctx.getCurrentTerminalTheme();
       const dots = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
@@ -692,7 +703,7 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
     _ctx.telemetry.track('feature.theme_change', { theme_name: themeKey });
     renderThemeList(themeSearch.value);
     // Update collapsed preview
-    const t = TERMINAL_THEMES[themeKey] || {};
+    const t = shownTheme(themeKey);
     const headerPreview = document.getElementById('settings-theme-header').querySelector('div:last-child');
     const dots = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
       .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');

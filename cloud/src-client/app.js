@@ -4,7 +4,7 @@ import { WebLinksAddon } from './lib/addon-web-links.mjs';
 import { playDismissSound, playNotificationSound, setSoundEnabled as _setSoundEnabled } from './modules/sounds.js';
 import { escapeHtml, formatBytes, metricColorClass, formatLocationPath, isExternalInputFocused, truncateUrl, isAgentVersionOutdated, getTerminalFontFamily, PANE_HEADER_CONTROLS, normalizePaneHeaderOrder } from './modules/utils.js';
 import { APP_VERSION, PANE_DEFAULTS, PANE_ENDPOINT_MAP, ICON_BEADS, ICON_GIT_GRAPH, ICON_FOLDER, ICON_CONVERSATIONS, CLAUDE_STATE_SVGS, CLAUDE_LOGO_SVG, RESET_ICON_SVG, WIFI_OFF_SVG, DEVICE_COLORS, TERMINAL_FONTS, CANVAS_BACKGROUNDS, osIcon } from './modules/constants.js';
-import { initMinimap, startMinimapLoop, hideMinimap, renderMinimap, getCanvasBounds, calcPlacementPos, setMinimapEnabled, getMinimapEnabled } from './modules/minimap.js';
+import { initMinimap, startMinimapLoop, hideMinimap, renderMinimap, wakeMinimap, getCanvasBounds, calcPlacementPos, setMinimapEnabled, getMinimapEnabled } from './modules/minimap.js';
 import { initNotificationDeps, initNotifications, showPromoToasts, showToast, dismissToast, snoozeNotification, sendBrowserNotification, updateTabTitleBadge, handleStateTransition, previousClaudeStates, notifiedStates, activeToasts, snoozedNotifications, snoozeCount, getIsFirstClaudeStateUpdate, setIsFirstClaudeStateUpdate, getNotificationContainer, showAdminToast, dismissAdminToast } from './modules/notifications.js';
 import { initGitGraphDeps, renderGitGraphPane, fetchGitGraphData } from './modules/git-graph.js';
 import { initSettingsDeps, showSettingsModal, savePrefsToCloud, getAllPrefs, setCanvasBackground, setAppTheme, getCurrentTerminalFont, setCurrentTerminalFont } from './modules/settings.js';
@@ -28,6 +28,7 @@ import { initRenderersDeps, expandPane, collapsePane, renderNotePane, initNoteMo
 import { initPaneInteractionDeps, applyPaneZoom, setupPaneListeners, findSnapTargets, findResizeSnapTargets, updateSnapGuide, showSnapGuides, removeSnapGuides, startDrag, startResizeHold, activateResize } from './modules/pane-interaction.js';
 import { initHudDeps, createHudContainer, toggleHudHidden, applyPaneVisibility, checkAutoHideHud, applyNoHudMode, createHud, pollHud, restartHudPolling, renderHud, clearDeviceHighlight, createAgentsHud, createChatHud, fetchAgentsUsage, renderAgentsHud, applyTerminalTheme, updateHudDotColor, getHudExpanded, setHudExpanded, getAgentsHudExpanded, setAgentsHudExpanded, getFeedbackHudExpanded, setFeedbackHudExpanded, getHudHidden, setHudHidden, getFleetPaneHidden, setFleetPaneHidden, getAgentsPaneHidden, setAgentsPaneHidden, getDeviceColorOverrides, setDeviceColorOverrides, getHudData, setHoveredDeviceName, startHudRenderTimer, startAgentsUsagePolling, stopAgentsUsagePolling } from './modules/hud.js';
 import { initEditorsDeps, setupImageButtonHandlers, setupTextOnlyToggle, setupFileEditorListeners, initTerminal } from './modules/editors.js';
+import { shouldShowHotkeyTip, isTouchPrimary } from './modules/hotkey-tip.js';
 import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderProjectRectangles, renderCheckpointPane, startProjectCreation, createCheckpointPane, createProjectsSidebar, applyProjectsSidebarPosition, toggleProjectsSidebar, renderProjectsSidebar, saveProjectsToCloud, loadProjectsFromPrefs, startProjectsSidebarRefresh } from './modules/projects.js';
 
 // 49Agents - Mobile-first terminal pane management
@@ -273,6 +274,7 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
    * It sits centre-bottom rather than in the toast corner, where notification
    * toasts have trained people to ignore things, and it clears itself when
    * either hotkey is actually pressed, so the card doubles as the exercise.
+   * Phones and tablets never see it: they have no Tab key to press.
    */
   const _hotkeyTip = {
     KEY: 'tc_hotkey_tip',
@@ -280,7 +282,11 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
     _onKey: null,
 
     show() {
-      try { if (localStorage.getItem(this.KEY)) return; } catch (e) { return; }
+      let stored;
+      try { stored = localStorage.getItem(this.KEY); } catch (e) { return; }
+      // Skipped, not dismissed, on touch-primary devices: nothing is stored,
+      // so a tablet later paired with a keyboard and trackpad still gets it.
+      if (!shouldShowHotkeyTip({ stored, touchPrimary: isTouchPrimary() })) return;
       if (this._el) return;
 
       const card = document.createElement('div');
@@ -2238,6 +2244,12 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
     if (getHudHidden()) updateHudDotColor();
     renderHud();
 
+    // The entries above carry no metrics, so every online card now reads
+    // "loading...". Only pollHud() fills them in, and its own timer is 30s
+    // (the poll at init runs before agents:list, so it finds no agents).
+    // Fetch now instead of leaving the card waiting for the next tick.
+    if (agents.some(a => a.online)) pollHud();
+
     // Start usage polling when any agent is available. The timers and their
     // restart guard live in modules/hud.js.
     if (agents.some(a => a.online)) {
@@ -2357,6 +2369,7 @@ import { initProjectsDeps, navigateToProject, navigateToCheckpointPane, renderPr
   // Update canvas transform
   function updateCanvasTransform() {
     canvas.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+    wakeMinimap();
   }
 
   // Quick View: overlay showing pane type, device, path, claude state

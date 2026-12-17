@@ -663,7 +663,7 @@ export function createBrowserOverlay(id, headerContentHTML) {
   overlay.style.cssText = 'position:fixed; top:0; left:0; right:0; bottom:0; z-index:10001; display:flex; align-items:center; justify-content:center; background:var(--scrim);';
 
   const browser = document.createElement('div');
-  browser.style.cssText = 'width:500px; max-width:90vw; max-height:70vh; background:rgba(15,20,35,0.98); border:1px solid rgba(var(--accent-rgb),0.3); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(var(--sink-rgb), 0.6);';
+  browser.style.cssText = 'width:500px; max-width:90vw; max-height:70vh; background:rgba(var(--surface-6), 0.98); border:1px solid rgba(var(--accent-rgb),0.3); border-radius:12px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(var(--sink-rgb), 0.6);';
 
   const header = document.createElement('div');
   header.style.cssText = 'padding:12px 16px; background:rgba(var(--sink-rgb), 0.3); border-bottom:1px solid var(--ink-08); display:flex; align-items:center; gap:10px; flex-shrink:0;';
@@ -728,8 +728,8 @@ function createFolderItem(name, onClick) {
   const item = document.createElement('div');
   item.setAttribute('data-nav-item', '');
   item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:7px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
-  const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : '\u{1F4C1}';
-  item.innerHTML = `<span style="width:20px; text-align:center;">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>`;
+  const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : '\u{1F4C1}';
+  item.innerHTML = `<span style="width:20px; text-align:center; color:var(--text-bright);">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>`;
   item.addEventListener('click', onClick);
   item.addEventListener('mouseenter', () => { item.style.background = 'rgba(var(--accent-rgb),0.15)'; });
   item.addEventListener('mouseleave', () => { item.style.background = 'none'; });
@@ -747,7 +747,7 @@ export function showFolderScanPicker(config) {
   addCleanup(nav.cleanup);
 
   async function navigateFolder(path) {
-    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-40); font-size:13px;">Loading...</div>';
+    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-50); font-size:13px;">Loading...</div>';
 
     try {
       const deviceParam = device ? `&device=${encodeURIComponent(device)}` : '';
@@ -774,7 +774,7 @@ export function showFolderScanPicker(config) {
       const dirs = data.entries.filter(e => e.type === 'dir');
       if (dirs.length === 0) {
         const empty = document.createElement('div');
-        empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-30); font-size:12px;';
+        empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-50); font-size:12px;';
         empty.textContent = 'No subdirectories';
         contentArea.appendChild(empty);
       }
@@ -787,7 +787,7 @@ export function showFolderScanPicker(config) {
       // Refresh keyboard nav to highlight first item in new content
       nav.refresh();
     } catch (e) {
-      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
     }
   }
 
@@ -799,7 +799,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
   const headerHTML = `
     ${_ctx.deviceLabelHtml(device, 'font-size:11px; padding:2px 8px;')}
     <span style="color:var(--ink-70); font-size:13px; font-weight:500;">Browse Files</span>
-    <button id="file-browser-new" style="margin-left:auto; background:rgba(var(--accent-rgb),0.2); border:1px solid rgba(var(--accent-rgb),0.3); color:var(--ink-70); font-size:12px; cursor:pointer; padding:4px 10px; border-radius:6px; transition:all 0.15s;">+ New File</button>`;
+    <button id="file-browser-new" style="margin-left:auto; background:rgba(var(--accent-rgb),0.2); border:1px solid rgba(var(--accent-rgb),0.3); color:var(--ink-80); font-size:12px; cursor:pointer; padding:4px 10px; border-radius:6px; transition:all 0.15s;">+ New File</button>`;
   const { overlay, header, breadcrumbBar, contentArea, closeBrowser, addCleanup } = createBrowserOverlay('file-browser', headerHTML);
 
   // Attach keyboard nav to the overlay
@@ -811,7 +811,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
   // New File button handler
   const newFileBtn = header.querySelector('#file-browser-new');
   newFileBtn.addEventListener('mouseenter', () => { newFileBtn.style.background = 'rgba(var(--accent-rgb),0.35)'; newFileBtn.style.color = 'var(--text-bright)'; });
-  newFileBtn.addEventListener('mouseleave', () => { newFileBtn.style.background = 'rgba(var(--accent-rgb),0.2)'; newFileBtn.style.color = 'var(--ink-70)'; });
+  newFileBtn.addEventListener('mouseleave', () => { newFileBtn.style.background = 'rgba(var(--accent-rgb),0.2)'; newFileBtn.style.color = 'var(--ink-80)'; });
   newFileBtn.addEventListener('click', () => {
     const existing = contentArea.querySelector('.new-file-input-row');
     if (existing) { existing.querySelector('input').focus(); return; }
@@ -846,7 +846,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       const fileName = input.value.trim();
       if (!fileName) return;
       if (fileName.includes('/') || fileName.includes('\\')) {
-        input.style.borderColor = '#f44747';
+        input.style.borderColor = 'var(--status-danger)';
         return;
       }
       createBtn.textContent = '...';
@@ -863,7 +863,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       } catch (e) {
         createBtn.textContent = 'Create';
         createBtn.disabled = false;
-        input.style.borderColor = '#f44747';
+        input.style.borderColor = 'var(--status-danger)';
         console.error('[App] Failed to create file:', e);
       }
     }
@@ -883,7 +883,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
   });
 
   async function navigateTo(path) {
-    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-40); font-size:13px;">Loading...</div>';
+    contentArea.innerHTML = '<div style="padding:40px; text-align:center; color:var(--ink-50); font-size:13px;">Loading...</div>';
 
     try {
       const data = await agentRequest('GET', `/api/files/browse?path=${encodeURIComponent(path)}&device=${encodeURIComponent(device)}`, null, targetAgentId);
@@ -898,7 +898,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       }
 
       if (data.entries.length === 0) {
-        contentArea.innerHTML = '<div style="padding:20px; text-align:center; color:var(--ink-30); font-size:12px;">Empty directory</div>';
+        contentArea.innerHTML = '<div style="padding:20px; text-align:center; color:var(--ink-50); font-size:12px;">Empty directory</div>';
         nav.refresh();
         return;
       }
@@ -923,7 +923,7 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
       // Refresh keyboard nav to highlight first item in new content
       nav.refresh();
     } catch (e) {
-      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+      contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
     }
   }
 
@@ -931,9 +931,9 @@ export async function showFileBrowser(device, startPath = '~', placementPos, the
     const item = document.createElement('div');
     item.setAttribute('data-nav-item', '');
     item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:7px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
-    const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : type === 'dir' ? '\u{1F4C1}' : '\u{1F4C4}';
-    const sizeStr = type === 'file' && size !== null ? `<span style="color:var(--ink-30); font-size:11px; margin-left:auto;">${formatBytes(size)}</span>` : '';
-    item.innerHTML = `<span style="width:20px; text-align:center;">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>${sizeStr}`;
+    const icon = name === '..' ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>' : type === 'dir' ? '\u{1F4C1}' : '\u{1F4C4}';
+    const sizeStr = type === 'file' && size !== null ? `<span style="color:var(--ink-55); font-size:11px; margin-left:auto;">${formatBytes(size)}</span>` : '';
+    item.innerHTML = `<span style="width:20px; text-align:center; color:var(--text-bright);">${icon}</span><span style="color:var(--ink-85); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name)}</span>${sizeStr}`;
     item.addEventListener('click', onClick);
     item.addEventListener('mouseenter', () => { item.style.background = 'rgba(var(--accent-rgb),0.15)'; });
     item.addEventListener('mouseleave', () => { item.style.background = 'none'; });
@@ -1071,15 +1071,15 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
 
       const backBtn = document.createElement('button');
       backBtn.setAttribute('data-nav-item', '');
-      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-50); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
+      backBtn.style.cssText = 'background:none; border:none; color:var(--ink-60); cursor:pointer; font-size:12px; padding:2px 6px; border-radius:3px;';
       backBtn.textContent = '\u2190 Back';
       backBtn.addEventListener('click', () => navigateFolder(folderPath));
       backBtn.addEventListener('mouseenter', () => { backBtn.style.color = 'var(--text-bright)'; });
-      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-50)'; });
+      backBtn.addEventListener('mouseleave', () => { backBtn.style.color = 'var(--ink-60)'; });
       toggleBar.appendChild(backBtn);
 
       const scanStatus = document.createElement('span');
-      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-30); margin-left:4px;';
+      scanStatus.style.cssText = 'font-size:11px; color:var(--ink-50); margin-left:4px;';
       scanStatus.textContent = 'Scanning...';
       toggleBar.appendChild(scanStatus);
 
@@ -1122,12 +1122,12 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
         const item = document.createElement('div');
         item.setAttribute('data-nav-item', '');
         item.style.cssText = 'display:flex; align-items:center; gap:10px; padding:9px 16px; cursor:pointer; transition:background 0.1s; font-size:13px;';
-        const branchColor = (repo.branch === 'master' || repo.branch === 'main') ? 'var(--status-ok)' : '#b392f0';
+        const branchColor = (repo.branch === 'master' || repo.branch === 'main') ? 'var(--status-ok)' : 'var(--text-secondary)';
         item.innerHTML = `
-          <span style="color:#f97583; font-size:14px;">&#9679;</span>
+          <span style="color:var(--accent-hex); font-size:14px;">&#9679;</span>
           <span style="flex:1; overflow:hidden;">
             <strong style="color:var(--ink-90);">${escapeHtml(repo.name)}</strong><br>
-            <span style="opacity:0.4; font-size:11px;">${escapeHtml(repo.path)}</span>
+            <span style="color:var(--ink-55); font-size:11px;">${escapeHtml(repo.path)}</span>
           </span>
           <span style="color:${branchColor}; font-size:11px; white-space:nowrap;">${escapeHtml(repo.branch)}</span>
         `;
@@ -1153,7 +1153,7 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
         const filtered = allRepos.filter(shouldShow);
         if (filtered.length === 0 && scanDone) {
           const empty = document.createElement('div');
-          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-30); font-size:12px;';
+          empty.style.cssText = 'padding:20px; text-align:center; color:var(--ink-50); font-size:12px;';
           empty.textContent = masterOnly ? 'No repos on master/main in this folder' : 'No git repos found in this folder';
           repoListEl.appendChild(empty);
         }
@@ -1186,7 +1186,7 @@ export async function showGitRepoPicker(device, placementPos, thenPlace = false,
         scanStatus.textContent = `${allRepos.length} repos`;
         rebuildRepoList();
       } catch (e) {
-        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:#f44747; font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
+        contentArea.innerHTML = `<div style="padding:20px; text-align:center; color:var(--status-danger); font-size:12px;">Error: ${escapeHtml(e.message)}</div>`;
       }
     }
   });

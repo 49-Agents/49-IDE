@@ -9,6 +9,7 @@
 import { APP_VERSION, TERMINAL_FONTS, CANVAS_BACKGROUNDS, APP_THEMES } from './constants.js';
 import { getTerminalFontFamily } from './utils.js';
 import { setSoundEnabled as _setSoundEnabled } from './sounds.js';
+import { resolveTerminalTheme } from './terminal-theme.js';
 
 let _ctx = null;
 
@@ -106,6 +107,10 @@ export function setAppTheme(pref) {
   // choice on the next load without waiting for /api/preferences.
   try { localStorage.setItem('tc-app-theme', currentAppTheme); } catch (e) {}
   setCanvasBackground(currentCanvasBg);
+  // Terminal colours are resolved against the app theme, so open terminals
+  // have to be repainted when it flips. Nothing to do before init wires _ctx:
+  // no terminal exists yet, and each one resolves its own theme on creation.
+  if (_ctx) _ctx.applyTerminalTheme(_ctx.getCurrentTerminalTheme());
 }
 
 // Following the OS means tracking it for the whole session, not just at boot.
@@ -254,7 +259,11 @@ export function showSettingsModal() {
   dialog.style.cssText = 'background:var(--surface-solid);border:1px solid rgba(var(--accent-rgb),0.3);border-radius:12px;padding:24px;max-width:400px;width:90%;color:var(--text-primary);font-family:Montserrat,sans-serif;max-height:80vh;overflow-y:auto;';
 
   // Current theme/font info for collapsed preview
-  const curTheme = TERMINAL_THEMES[currentTerminalTheme] || TERMINAL_THEMES.default || {};
+  // Swatches show the palette a terminal would actually get, which for
+  // Default depends on the app theme.
+  const shownTheme = (key) => resolveTerminalTheme(
+    TERMINAL_THEMES, key, document.documentElement.getAttribute('data-theme')).theme;
+  const curTheme = shownTheme(currentTerminalTheme);
   const curThemeDots = [curTheme.red, curTheme.green, curTheme.blue, curTheme.yellow, curTheme.magenta, curTheme.cyan].filter(Boolean)
     .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');
 
@@ -486,6 +495,13 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
       b.style.background = on ? 'rgba(var(--accent-rgb),0.9)' : 'transparent';
       b.style.color = on ? 'var(--on-accent)' : 'var(--text-muted)';
     });
+    // The terminal theme swatches follow the app theme (Default changes
+    // palette), so refresh the ones already on screen.
+    const t = shownTheme(_ctx.getCurrentTerminalTheme());
+    const headerDots = document.getElementById('settings-theme-header').querySelector('div:last-child > span');
+    if (headerDots) headerDots.innerHTML = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
+      .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');
+    if (themeBody.style.display !== 'none') renderThemeList(themeSearch.value);
     savePrefsToCloud({ appTheme: choice });
   });
 
@@ -660,7 +676,8 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
   function renderThemeList(filter) {
     const f = (filter || '').toLowerCase();
     let html = '';
-    for (const [key, t] of Object.entries(TERMINAL_THEMES)) {
+    for (const key of Object.keys(TERMINAL_THEMES)) {
+      const t = shownTheme(key);
       if (f && !t.name.toLowerCase().includes(f) && !key.includes(f)) continue;
       const isSel = key === _ctx.getCurrentTerminalTheme();
       const dots = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
@@ -692,7 +709,7 @@ ${paneHeaderOrderHtml(paneHeaderOrder)}
     _ctx.telemetry.track('feature.theme_change', { theme_name: themeKey });
     renderThemeList(themeSearch.value);
     // Update collapsed preview
-    const t = TERMINAL_THEMES[themeKey] || {};
+    const t = shownTheme(themeKey);
     const headerPreview = document.getElementById('settings-theme-header').querySelector('div:last-child');
     const dots = [t.red, t.green, t.blue, t.yellow, t.magenta, t.cyan].filter(Boolean)
       .map(c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:2px;"></span>`).join('');

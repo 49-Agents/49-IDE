@@ -7,6 +7,7 @@
 // reference: state.projects is reassigned here, but state itself never is.
 
 import { escapeHtml } from './utils.js';
+import { createPoll } from './poll.js';
 
 let _ctx = null;
 
@@ -793,11 +794,12 @@ export function loadProjectsFromPrefs(prefs) {
   }
 }
 
-// Periodically refresh sidebar pane counts (every 5s when visible)
-let projectsSidebarRefreshTimer = null;
+// Periodically refresh sidebar pane counts (every 5s when the sidebar is open
+// and the tab is visible; a hidden tab catches up when shown)
+let projectsSidebarRefreshPoll = null;
 export function startProjectsSidebarRefresh() {
-  if (projectsSidebarRefreshTimer) clearInterval(projectsSidebarRefreshTimer);
-  projectsSidebarRefreshTimer = setInterval(() => {
+  projectsSidebarRefreshPoll?.stop();
+  projectsSidebarRefreshPoll = createPoll(() => {
     if (_ctx.getProjectsSidebarVisible()) renderProjectsSidebar();
   }, 5000);
 }
